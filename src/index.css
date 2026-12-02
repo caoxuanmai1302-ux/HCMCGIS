@@ -1,0 +1,330 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #0f172a;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #0b1120;
+    color: #f1f5f9;
+    color-scheme: dark;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Leaflet map container integration */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #f8fafc;
+  z-index: 1;
+}
+
+html.dark .leaflet-container {
+  background: #0f172a;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  padding: 0;
+}
+
+html.dark .leaflet-popup-content-wrapper {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
+}
+
+html.dark .leaflet-popup-tip {
+  background: #1e293b;
+}
+
+html.dark .leaflet-bar a {
+  background-color: #1e293b;
+  color: #e2e8f0;
+  border-color: #334155;
+}
+
+html.dark .leaflet-bar a:hover {
+  background-color: #334155;
+  color: #ffffff;
+}
+
+html.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.8);
+  color: #94a3b8;
+}
+
+html.dark .leaflet-control-attribution a {
+  color: #7dd3fc;
+}
+
+.leaflet-popup-content {
+  margin: 0;
+  min-width: 240px;
+}
+
+.gee-popup-card {
+  padding: 12px 14px;
+  font-family: var(--font-sans);
+  color: #0f172a;
+}
+
+.gee-popup-muted {
+  color: #64748b;
+}
+
+.gee-popup-divider {
+  border-top: 1px solid #e2e8f0;
+}
+
+.gee-popup-divider-subtle {
+  border-top: 1px solid #f1f5f9;
+}
+
+.gee-popup-class {
+  color: #0284c7;
+}
+
+html.dark .gee-popup-card {
+  color: #f1f5f9;
+}
+
+html.dark .gee-popup-muted {
+  color: #94a3b8;
+}
+
+html.dark .gee-popup-divider,
+html.dark .gee-popup-divider-subtle {
+  border-top-color: #334155;
+}
+
+html.dark .gee-popup-class {
+  color: #38bdf8;
+}
+
+.leaflet-tooltip.gee-feature-tooltip {
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+  padding: 0;
+  max-width: 320px;
+  white-space: normal;
+  pointer-events: none;
+}
+
+html.dark .leaflet-tooltip.gee-feature-tooltip {
+  background: rgba(15, 23, 42, 0.95);
+  border-color: #475569;
+  color: #f1f5f9;
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.6);
+}
+
+.gee-tooltip-inner {
+  padding: 5px 9px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+html.dark .gee-tooltip-inner {
+  color: #f1f5f9;
+}
+
+.leaflet-tooltip.gee-feature-tooltip::before {
+  display: none;
+}
+
+.leaflet-image-layer {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Bright & Fresh Light Mode + Classic Midnight Slate Dark Mode */
+@layer utilities {
+  html:not(.dark) .bg-slate-50 {
+    background-color: #f8fafc;
+  }
+
+  html.dark .bg-slate-50 {
+    background-color: #0b1120;
+  }
+
+  html.dark .bg-white {
+    background-color: #131c2e;
+  }
+
+  html.dark .bg-white\/95 {
+    background-color: rgba(19, 28, 46, 0.94);
+  }
+
+  html.dark .bg-slate-50\/70 {
+    background-color: rgba(30, 41, 59, 0.65);
+  }
+
+  html.dark .bg-slate-100 {
+    background-color: #1e293b;
+  }
+
+  html.dark .bg-slate-100 .bg-white {
+    background-color: #0f172a;
+  }
+
+  html.dark .bg-sky-50 {
+    background-color: rgba(14, 116, 144, 0.22);
+  }
+
+  html.dark .bg-emerald-50 {
+    background-color: rgba(6, 95, 70, 0.26);
+  }
+
+  html.dark .bg-amber-50,
+  html.dark .bg-amber-50\/95 {
+    background-color: rgba(120, 53, 15, 0.35);
+  }
+
+  html.dark .bg-rose-50 {
+    background-color: rgba(159, 18, 57, 0.24);
+  }
+
+  html.dark .border-slate-100 {
+    border-color: #1e293b;
+  }
+
+  html.dark .border-slate-200,
+  html.dark .border-slate-300,
+  html.dark .border-slate-300\/80 {
+    border-color: #2c3a50;
+  }
+
+  html.dark .border-sky-100,
+  html.dark .border-sky-200 {
+    border-color: rgba(56, 189, 248, 0.3);
+  }
+
+  html.dark .border-emerald-200 {
+    border-color: rgba(52, 211, 153, 0.3);
+  }
+
+  html.dark .border-amber-300 {
+    border-color: rgba(251, 191, 36, 0.35);
+  }
+
+  html.dark .border-rose-200,
+  html.dark .border-rose-300 {
+    border-color: rgba(251, 113, 133, 0.35);
+  }
+
+  html.dark .divide-slate-100 > :not(:last-child),
+  html.dark .divide-slate-200 > :not(:last-child),
+  html.dark .divide-slate-200\/70 > :not(:last-child) {
+    border-color: #243247;
+  }
+
+  html.dark .text-slate-900 {
+    color: #f1f5f9;
+  }
+
+  html.dark .text-slate-800 {
+    color: #e2e8f0;
+  }
+
+  html.dark .text-slate-700 {
+    color: #cbd5e1;
+  }
+
+  html.dark .text-slate-600 {
+    color: #94a3b8;
+  }
+
+  html.dark .text-slate-500 {
+    color: #94a3b8;
+  }
+
+  html.dark .text-slate-400 {
+    color: #64748b;
+  }
+
+  html.dark .text-sky-900,
+  html.dark .text-sky-800 {
+    color: #7dd3fc;
+  }
+
+  html.dark .text-sky-700,
+  html.dark .text-sky-600 {
+    color: #38bdf8;
+  }
+
+  html.dark .text-amber-600 {
+    color: #fbbf24;
+  }
+
+  html.dark .text-emerald-900,
+  html.dark .text-emerald-800 {
+    color: #6ee7b7;
+  }
+
+  html.dark .text-emerald-700 {
+    color: #34d399;
+  }
+
+  html.dark .text-amber-950,
+  html.dark .text-amber-700 {
+    color: #fcd34d;
+  }
+
+  html.dark .text-rose-900,
+  html.dark .text-rose-700 {
+    color: #fda4af;
+  }
+
+  html.dark .hover\:bg-slate-50:hover,
+  html.dark .hover\:bg-slate-100:hover,
+  html.dark .hover\:bg-slate-100\/70:hover,
+  html.dark .hover\:bg-slate-200:hover,
+  html.dark .hover\:bg-slate-200\/70:hover {
+    background-color: #1e293b;
+  }
+
+  html.dark .hover\:bg-emerald-100:hover {
+    background-color: rgba(6, 95, 70, 0.42);
+  }
+
+  html.dark .hover\:bg-sky-100:hover {
+    background-color: rgba(14, 116, 144, 0.36);
+  }
+
+  html.dark .hover\:text-slate-900:hover {
+    color: #ffffff;
+  }
+
+  html.dark input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  html.dark select,
+  html.dark textarea {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+  }
+}

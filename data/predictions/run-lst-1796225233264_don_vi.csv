@@ -1,0 +1,169 @@
+﻿TargetIndex,DistrictID,DistrictName,LatestActual,LSTM_NextPeriod,GRU_NextPeriod,LSTM_R2_Test,GRU_R2_Test
+LST,unit-an-dong-e118,An Đông,39.32,38.74,39.19,0.2495,0.2844
+LST,unit-an-hoi-dong-318c,An Hội Đông,44.54,39.93,40.14,0.2495,0.2844
+LST,unit-an-hoi-tay-7a11,An Hội Tây,45.43,39.92,39.99,0.2495,0.2844
+LST,unit-an-khanh-da29,An Khánh,38.43,36.82,37.28,0.2495,0.2844
+LST,unit-an-lac-0409,An Lạc,43.08,39.32,39.73,0.2495,0.2844
+LST,unit-an-nhon-d9bb,An Nhơn,42.89,38.18,38.53,0.2495,0.2844
+LST,unit-an-phu-c8cd,An Phú,42.94,44,44.29,0.2495,0.2844
+LST,unit-an-phu-dong-7b82,An Phú Đông,40.87,38.2,38.68,0.2495,0.2844
+LST,unit-ba-ria-55ad,Bà Rịa,37.39,37.29,37.61,0.2495,0.2844
+LST,unit-ban-co-81a9,Bàn Cờ,41.29,39.15,39.53,0.2495,0.2844
+LST,unit-bay-hien-85b1,Bảy Hiền,43.58,39.23,39.47,0.2495,0.2844
+LST,unit-ben-cat-4a6d,Bến Cát,32.47,36.13,35.88,0.2495,0.2844
+LST,unit-ben-thanh-d98a,Bến Thành,38.98,38.2,38.48,0.2495,0.2844
+LST,unit-binh-co-9298,Bình Cơ,34.69,35.49,35.89,0.2495,0.2844
+LST,unit-binh-dong-b6f7,Bình Đông,41.14,37.33,37.76,0.2495,0.2844
+LST,unit-binh-duong-82b1,Bình Dương,39.43,40.53,40.56,0.2495,0.2844
+LST,unit-binh-hoa-d29c,Bình Hòa,43.24,41.21,41.26,0.2495,0.2844
+LST,unit-binh-hung-hoa-19d0,Bình Hưng Hòa,43.01,40.72,41.06,0.2495,0.2844
+LST,unit-binh-loi-trung-6c2e,Bình Lợi Trung,43.48,38.5,39.03,0.2495,0.2844
+LST,unit-binh-phu-82fa,Bình Phú,41.7,39.74,40.14,0.2495,0.2844
+LST,unit-binh-quoi-36a2,Bình Quới,36.6,34.69,35.1,0.2495,0.2844
+LST,unit-binh-tan-58ff,Bình Tân,43.47,39.92,40.43,0.2495,0.2844
+LST,unit-binh-tay-41ff,Bình Tây,43.45,39.64,40.19,0.2495,0.2844
+LST,unit-binh-thanh-7ebc,Bình Thạnh,44.86,39.46,39.82,0.2495,0.2844
+LST,unit-binh-thoi-9123,Bình Thới,42.23,38.99,38.98,0.2495,0.2844
+LST,unit-binh-tien-e726,Bình Tiên,41.27,40.1,40.69,0.2495,0.2844
+LST,unit-binh-tri-dong-b1f1,Bình Trị Đông,45.08,40.39,40.64,0.2495,0.2844
+LST,unit-binh-trung-b165,Bình Trưng,40.61,37.52,37.75,0.2495,0.2844
+LST,unit-cat-lai-d93e,Cát Lái,39.36,36.88,36.89,0.2495,0.2844
+LST,unit-cau-kieu-dad6,Cầu Kiệu,43.92,39.4,39.91,0.2495,0.2844
+LST,unit-cau-ong-lanh-baf9,Cầu Ông Lãnh,38.08,39.93,40.3,0.2495,0.2844
+LST,unit-chanh-hiep-3a12,Chánh Hiệp,39.09,37.4,37.7,0.2495,0.2844
+LST,unit-chanh-hung-5567,Chánh Hưng,37.86,39.04,39.6,0.2495,0.2844
+LST,unit-chanh-phu-hoa-f9ee,Chánh Phú Hòa,33.76,35.88,35.97,0.2495,0.2844
+LST,unit-cho-lon-9c12,Chợ Lớn,40.82,39,39.36,0.2495,0.2844
+LST,unit-cho-quan-ec9b,Chợ Quán,38.24,38.76,39.19,0.2495,0.2844
+LST,unit-di-an-b291,Dĩ An,42.64,43.28,43.52,0.2495,0.2844
+LST,unit-dien-hong-372a,Diên Hồng,43.82,39.14,39.37,0.2495,0.2844
+LST,unit-dong-hoa-163c,Đông Hòa,41.44,40.43,40.77,0.2495,0.2844
+LST,unit-dong-hung-thuan-6df9,Đông Hưng Thuận,44.93,40.53,40.63,0.2495,0.2844
+LST,unit-duc-nhuan-4a56,Đức Nhuận,44.44,39.1,39.53,0.2495,0.2844
+LST,unit-gia-dinh-05f3,Gia Định,42.11,39.61,40.09,0.2495,0.2844
+LST,unit-go-vap-4695,Gò Vấp,44.09,41.11,41.58,0.2495,0.2844
+LST,unit-hanh-thong-89e9,Hạnh Thông,43.4,39.95,40.54,0.2495,0.2844
+LST,unit-hiep-binh-f3d3,Hiệp Bình,40.61,38.19,38.65,0.2495,0.2844
+LST,unit-hoa-binh-92e9,Hòa Bình,43.12,41.65,41.82,0.2495,0.2844
+LST,unit-hoa-hung-d86e,Hòa Hưng,42.63,39.15,39.5,0.2495,0.2844
+LST,unit-hoa-loi-0b9f,Hòa Lợi,38.06,37.63,37.76,0.2495,0.2844
+LST,unit-khanh-hoi-bc8c,Khánh Hội,37.37,39.48,39.82,0.2495,0.2844
+LST,unit-lai-thieu-ef63,Lái Thiêu,41.25,38.31,38.5,0.2495,0.2844
+LST,unit-linh-xuan-e17f,Linh Xuân,43.23,42.64,42.64,0.2495,0.2844
+LST,unit-long-binh-8756,Long Bình,39.16,38.14,38.53,0.2495,0.2844
+LST,unit-long-huong-4162,Long Hương,34.82,34.38,34.7,0.2495,0.2844
+LST,unit-long-nguyen-e758,Long Nguyên,34.85,35.34,35.73,0.2495,0.2844
+LST,unit-long-phuoc-3107,Long Phước,36.16,34.97,35.13,0.2495,0.2844
+LST,unit-long-truong-99b6,Long Trường,39.69,37.13,37.61,0.2495,0.2844
+LST,unit-minh-phung-17ac,Minh Phụng,41.34,39.4,39.5,0.2495,0.2844
+LST,unit-nhieu-loc-5d67,Nhiêu Lộc,44.11,39.25,39.72,0.2495,0.2844
+LST,unit-phu-an-8c8f,Phú An,37.17,35.91,36.33,0.2495,0.2844
+LST,unit-phu-dinh-6b50,Phú Định,42.47,38.94,39.47,0.2495,0.2844
+LST,unit-phu-lam-8e5e,Phú Lâm,41.6,40.52,40.98,0.2495,0.2844
+LST,unit-phu-loi-853a,Phú Lợi,39.99,39.67,39.67,0.2495,0.2844
+LST,unit-phu-my-23aa,Phú Mỹ,35.93,37.97,38.2,0.2495,0.2844
+LST,unit-phu-nhuan-e6e9,Phú Nhuận,42.48,39.39,39.63,0.2495,0.2844
+LST,unit-phu-thanh-5519,Phú Thạnh,44.69,40.57,41.07,0.2495,0.2844
+LST,unit-phu-tho-9d2d,Phú Thọ,42.91,40.26,40.4,0.2495,0.2844
+LST,unit-phu-tho-hoa-a70e,Phú Thọ Hòa,41.87,40.28,40.72,0.2495,0.2844
+LST,unit-phu-thuan-af2c,Phú Thuận,36.69,34.71,34.88,0.2495,0.2844
+LST,unit-phuoc-long-db4f,Phước Long,44.27,42.28,42.69,0.2495,0.2844
+LST,unit-phuoc-thang-aa01,Phước Thắng,35.41,34.6,34.87,0.2495,0.2844
+LST,unit-rach-dua-b275,Rạch Dừa,36.45,38.99,39.22,0.2495,0.2844
+LST,unit-sai-gon-8ae6,Sài Gòn,35.75,37.29,37.73,0.2495,0.2844
+LST,unit-tam-binh-6fac,Tam Bình,42.96,39.83,40.12,0.2495,0.2844
+LST,unit-tam-long-4f21,Tam Long,34.07,36.07,36.33,0.2495,0.2844
+LST,unit-tam-thang-3808,Tam Thắng,34.02,38.16,38.37,0.2495,0.2844
+LST,unit-tan-binh-75f8,Tân Bình,44.77,39.22,39.68,0.2495,0.2844
+LST,unit-tan-dinh-59e5,Tân Định,39.71,38.4,38.68,0.2495,0.2844
+LST,unit-tan-dong-hiep-ee77,Tân Đông Hiệp,39.49,39.98,40.06,0.2495,0.2844
+LST,unit-tan-hai-eb1f,Tân Hải,33.42,33.93,34.21,0.2495,0.2844
+LST,unit-tan-hiep-f275,Tân Hiệp,40.68,39.87,40.05,0.2495,0.2844
+LST,unit-tan-hoa-dd92,Tân Hòa,44.24,39.66,39.99,0.2495,0.2844
+LST,unit-tan-hung-b573,Tân Hưng,39.36,38.37,38.61,0.2495,0.2844
+LST,unit-tan-khanh-6840,Tân Khánh,40.46,38.98,38.99,0.2495,0.2844
+LST,unit-tan-my-b001,Tân Mỹ,39.93,37.52,37.97,0.2495,0.2844
+LST,unit-tan-phu-ac81,Tân Phú,43.5,40.92,40.81,0.2495,0.2844
+LST,unit-tan-phuoc-03cf,Tân Phước,33.81,36.66,36.75,0.2495,0.2844
+LST,unit-tan-son-a57d,Tân Sơn,41.36,40.38,40.84,0.2495,0.2844
+LST,unit-tan-son-hoa-f778,Tân Sơn Hòa,43.26,39.91,40.42,0.2495,0.2844
+LST,unit-tan-son-nhat-a065,Tân Sơn Nhất,43.96,40.53,41.04,0.2495,0.2844
+LST,unit-tan-son-nhi-d034,Tân Sơn Nhì,44.1,39.81,40.34,0.2495,0.2844
+LST,unit-tan-tao-5d25,Tân Tạo,42.45,37.82,38.35,0.2495,0.2844
+LST,unit-tan-thanh-3d86,Tân Thành,32.79,35.72,35.91,0.2495,0.2844
+LST,unit-tan-thoi-hiep-2f06,Tân Thới Hiệp,42.03,41.1,41.41,0.2495,0.2844
+LST,unit-tan-thuan-2e01,Tân Thuận,43.39,39.25,39.78,0.2495,0.2844
+LST,unit-tan-uyen-9eb1,Tân Uyên,35.78,36.84,37.04,0.2495,0.2844
+LST,unit-tang-nhon-phu-1317,Tăng Nhơn Phú,44.17,42.45,42.54,0.2495,0.2844
+LST,unit-tay-nam-b25e,Tây Nam,36.35,34.91,35.16,0.2495,0.2844
+LST,unit-tay-thanh-3a9c,Tây Thạnh,44.76,40.76,40.86,0.2495,0.2844
+LST,unit-thanh-my-tay-249e,Thạnh Mỹ Tây,39.99,38.1,38.52,0.2495,0.2844
+LST,unit-thoi-an-dddc,Thới An,41.69,37.85,37.98,0.2495,0.2844
+LST,unit-thoi-hoa-c664,Thới Hòa,39.85,39.54,39.57,0.2495,0.2844
+LST,unit-thong-tay-hoi-a8c4,Thông Tây Hội,44.2,39.99,40.49,0.2495,0.2844
+LST,unit-thu-dau-mot-7ea1,Thủ Dầu Một,40.78,38.81,39.07,0.2495,0.2844
+LST,unit-thu-duc-5fde,Thủ Đức,42.61,41.95,42.33,0.2495,0.2844
+LST,unit-thuan-an-c0cb,Thuận An,39.3,37.01,37.34,0.2495,0.2844
+LST,unit-thuan-giao-d21b,Thuận Giao,43.01,42.3,42.57,0.2495,0.2844
+LST,unit-trung-my-tay-e473,Trung Mỹ Tây,41.94,39.91,40.13,0.2495,0.2844
+LST,unit-vinh-hoi-ab98,Vĩnh Hội,36.39,38.41,38.98,0.2495,0.2844
+LST,unit-vinh-tan-f7b0,Vĩnh Tân,36.15,37.91,38.31,0.2495,0.2844
+LST,unit-vung-tau-2473,Vũng Tàu,33.2,35.94,36.07,0.2495,0.2844
+LST,unit-vuon-lai-752c,Vườn Lài,41.97,39.08,39.19,0.2495,0.2844
+LST,unit-xom-chieu-d180,Xóm Chiếu,39.37,39.3,39.99,0.2495,0.2844
+LST,unit-xuan-hoa-9fc7,Xuân Hòa,41.07,38.39,38.52,0.2495,0.2844
+LST,unit-an-long-a605,An Long,32.76,35.57,35.63,0.2495,0.2844
+LST,unit-an-nhon-tay-54fa,An Nhơn Tây,35.64,35.36,35.71,0.2495,0.2844
+LST,unit-an-thoi-dong-6eb9,An Thới Đông,32.24,31.55,31.82,0.2495,0.2844
+LST,unit-ba-diem-2141,Bà Điểm,40.78,37.23,37.69,0.2495,0.2844
+LST,unit-bac-tan-uyen-0b6e,Bắc Tân Uyên,33.42,35.62,35.86,0.2495,0.2844
+LST,unit-bau-bang-b52e,Bàu Bàng,36.03,37.24,37.29,0.2495,0.2844
+LST,unit-bau-lam-f82d,Bàu Lâm,29.07,35.8,36.03,0.2495,0.2844
+LST,unit-binh-chanh-4ee3,Bình Chánh,37.67,36.93,37.12,0.2495,0.2844
+LST,unit-binh-chau-8ef9,Bình Châu,29.72,35.18,35.38,0.2495,0.2844
+LST,unit-binh-gia-9806,Bình Giã,30.15,36.89,37.17,0.2495,0.2844
+LST,unit-binh-hung-ef0d,Bình Hưng,37.41,36.18,36.61,0.2495,0.2844
+LST,unit-binh-khanh-bce7,Bình Khánh,31.55,31.81,31.91,0.2495,0.2844
+LST,unit-binh-loi-482b,Bình Lợi,37.8,34.58,34.97,0.2495,0.2844
+LST,unit-binh-my-eeb0,Bình Mỹ,37.83,35.99,36.12,0.2495,0.2844
+LST,unit-can-gio-4df0,Cần Giờ,31.16,31.58,31.73,0.2495,0.2844
+LST,unit-chau-duc-7bf8,Châu Đức,30.83,33.09,33.22,0.2495,0.2844
+LST,unit-chau-pha-651e,Châu Pha,32.51,36.14,36.24,0.2495,0.2844
+LST,unit-cu-chi-45cf,Củ Chi,37.59,36.65,36.7,0.2495,0.2844
+LST,unit-dat-do-73c0,Đất Đỏ,33.78,35.55,35.91,0.2495,0.2844
+LST,unit-dau-tieng-2e3d,Dầu Tiếng,34.15,34.54,34.81,0.2495,0.2844
+LST,unit-dong-thanh-c5db,Đông Thạnh,39.95,37.08,37.14,0.2495,0.2844
+LST,unit-hiep-phuoc-6ac6,Hiệp Phước,37.22,33.84,33.91,0.2495,0.2844
+LST,unit-ho-tram-0f01,Hồ Tràm,31.15,34.41,34.52,0.2495,0.2844
+LST,unit-hoa-hiep-bcf0,Hòa Hiệp,31.24,36.79,36.93,0.2495,0.2844
+LST,unit-hoa-hoi-9480,Hòa Hội,30.34,35.39,35.47,0.2495,0.2844
+LST,unit-hoc-mon-ebc8,Hóc Môn,39.66,36.86,36.92,0.2495,0.2844
+LST,unit-hung-long-6b18,Hưng Long,39.78,36.92,37.06,0.2495,0.2844
+LST,unit-kim-long-37cc,Kim Long,31.9,35.16,35.32,0.2495,0.2844
+LST,unit-long-dien-0608,Long Điền,33.73,35.21,35.62,0.2495,0.2844
+LST,unit-long-hai-dedd,Long Hải,35.11,35.8,36.14,0.2495,0.2844
+LST,unit-long-hoa-25af,Long Hòa,34.69,35.73,35.84,0.2495,0.2844
+LST,unit-long-son-d85a,Long Sơn,33.59,33.41,33.73,0.2495,0.2844
+LST,unit-minh-thanh-891a,Minh Thạnh,34.96,35.26,35.46,0.2495,0.2844
+LST,unit-ngai-giao-6d75,Ngãi Giao,31.76,36.87,36.91,0.2495,0.2844
+LST,unit-nghia-thanh-5086,Nghĩa Thành,33.26,37.97,38.19,0.2495,0.2844
+LST,unit-nha-be-4fa9,Nhà Bè,37.75,34.65,35.04,0.2495,0.2844
+LST,unit-nhuan-duc-8e1c,Nhuận Đức,36.83,35.94,36.28,0.2495,0.2844
+LST,unit-phu-giao-2607,Phú Giáo,33.92,35.54,35.91,0.2495,0.2844
+LST,unit-phu-hoa-dong-6733,Phú Hòa Đông,37.08,35.34,35.34,0.2495,0.2844
+LST,unit-phuoc-hai-df5a,Phước Hải,34.5,36.06,36.22,0.2495,0.2844
+LST,unit-phuoc-hoa-c834,Phước Hòa,33.96,35.64,36.03,0.2495,0.2844
+LST,unit-phuoc-thanh-d7e5,Phước Thành,34.29,35.86,36.23,0.2495,0.2844
+LST,unit-tan-an-hoi-1e83,Tân An Hội,36.81,36.47,36.81,0.2495,0.2844
+LST,unit-tan-nhut-d27e,Tân Nhựt,40.53,36.35,36.4,0.2495,0.2844
+LST,unit-tan-vinh-loc-d12e,Tân Vĩnh Lộc,40.07,37.59,37.95,0.2495,0.2844
+LST,unit-thai-my-4c6f,Thái Mỹ,37.64,35.38,35.73,0.2495,0.2844
+LST,unit-thanh-an-df34,Thanh An,32.86,34.96,35.27,0.2495,0.2844
+LST,unit-thanh-an-68ea,Thạnh An,29.28,30.66,30.77,0.2495,0.2844
+LST,unit-thuong-tan-9d26,Thường Tân,31.84,34.52,34.73,0.2495,0.2844
+LST,unit-tru-van-tho-a806,Trừ Văn Thố,36.13,35.76,35.99,0.2495,0.2844
+LST,unit-vinh-loc-41e8,Vĩnh Lộc,38.56,36.22,36.63,0.2495,0.2844
+LST,unit-xuan-son-a07d,Xuân Sơn,31.98,36.42,36.64,0.2495,0.2844
+LST,unit-xuan-thoi-son-24e2,Xuân Thới Sơn,39.22,35.21,35.49,0.2495,0.2844
+LST,unit-xuyen-moc-0cad,Xuyên Mộc,29.56,33.89,34.02,0.2495,0.2844
+LST,unit-con-dao-ad00,Côn Đảo,30.64,28.6,28.57,0.2495,0.2844

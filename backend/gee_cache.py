@@ -1,0 +1,286 @@
+import json
+import math
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+
+from .boundary_helper import build_spatial_features_from_boundary, read_custom_boundary
+from .gee_client import get_gee_config_status, query_gee_landsat_metadata
+from .indices import classify_index_value
+from .store import store
+
+CACHE_DIR = Path(os.getcwd()) / "data" / "cache"
+LAYERS_DIR = CACHE_DIR / "layers"
+MANIFEST_PATH = CACHE_DIR / "cache_manifest.json"
+VALID_INDICES = ("lst", "ndvi", "tvdi", "vci", "tci", "vhi")
+
+
+def _ensure_cache_dirs():
+    LAYERS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _make_cache_key(year: int, index: str) -> str:
+    return f"{year}_{index}"
+
+
+def _resolve_layer_file_path(year: int, index: str) -> Path:
+    if not isinstance(year, int) or year < 2013 or year > 2035:
+        raise ValueError("Năm không hợp lệ")
+    if index not in VALID_INDICES:
+        raise ValueError("Chỉ số không hợp lệ")
+    file_path = (LAYERS_DIR / f"{year}_{index}.json").resolve()
+    if file_path.parent != LAYERS_DIR.resolve():
+        raise ValueError("Đường dẫn cache không hợp lệ")
+    return file_path
+
+
+def _sanitize_grid(grid: Optional[dict]) -> Optional[dict]:
+    if not grid:
+        return None
+    clean = dict(grid)
+    raw_data = clean.get("data")
+    if isinstance(raw_data, list):
+        clean["data"] = [
+            None if (v is None or (isinstance(v, float) and not math.isfinite(v))) else v
+            for v in raw_data
+        ]
+    return clean
+
+
+class GeeCacheManager:
+    def __init__(self):
+        _ensure_cache_dirs()
+        self.manifest = self._load_manifest()
+
+    def _load_manifest(self) -> dict[str, dict]:
+        m: dict[str, dict] = {}
+        if MANIFEST_PATH.exists():
+            try:
+                arr = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+                if isinstance(arr, list):
+                    for item in arr:
+                        if isinstance(item, dict) and item.get("key") and item.get("source") != "demo":
+                            m[item["key"]] = item
+            except Exception:
+                pass
+
+        if LAYERS_DIR.exists():
+            for fname in os.listdir(LAYERS_DIR):
+                if not fname.endswith(".json"):
+                    continue
+                try:
+                    parsed = json.loads((LAYERS_DIR / fname).read_text(encoding="utf-8"))
+                    meta = parsed.get("meta")
+                    if isinstance(meta, dict) and meta.get("key") and meta.get("source") != "demo":
+                        key = meta["key"]
+                        if key not in m or (parsed.get("rasterGrid") and meta.get("source") == "tif_uploaded"):
+                            m[key] = meta
+                except Exception:
+                    pass
+        return m
+
+    def _save_manifest(self):
+        _ensure_cache_dirs()
+        items = sorted(self.manifest.values(), key=lambda x: (x["year"], x["index"]))
+        MANIFEST_PATH.write_text(
+            json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    def get_status(self) -> dict:
+        gee = get_gee_config_status()
+        entries = sorted(self.manifest.values(), key=lambda x: (x["year"], x["index"]))
+        return {
+            "entries": entries,
+            "geeConfigured": gee["configured"],
+            "geeStatusMessage": (
+                f"Đã kết nối GEE Project: {gee['projectId']}"
+                if gee["configured"]
+                else gee.get("reason") or "Chưa kết nối GEE Service Account"
+            ),
+        }
+
+    def clear_cache(self, year: Optional[int] = None) -> dict:
+        cleared = 0
+        for key, meta in list(self.manifest.items()):
+            if year is not None and meta.get("year") != year:
+                continue
+            file_path = _resolve_layer_file_path(meta["year"], meta["index"])
+            if file_path.exists():
+                file_path.unlink()
+            del self.manifest[key]
+            cleared += 1
+        self._save_manifest()
+        return {"clearedCount": cleared}
+
+    def ingest_uploaded_tif_to_cache(
+        self,
+        year: int,
+        index: str,
+        raster_grid: dict,
+        district_values: dict[str, float],
+    ) -> dict:
+        key = _make_cache_key(year, index)
+        file_path = _resolve_layer_file_path(year, index)
+        now = datetime.now(timezone.utc).isoformat()
+
+        active_records = [r for r in store.get_records() if r.get("year") == year]
+        clean_grid = _sanitize_grid(raster_grid)
+        source_label = f"DỮ LIỆU GEE (.TIF) · Cache Server ({clean_grid['fileName']})"
+
+        custom_boundary = read_custom_boundary()
+        if custom_boundary:
+            raw_features = build_spatial_features_from_boundary(
+                boundary=custom_boundary,
+                period_records=active_records,
+                active_index=index,
+                period=str(year),
+                is_forecast=False,
+            )
+            features = []
+            for feat in raw_features:
+                did = feat["properties"]["districtId"]
+                if did in district_values:
+                    val = district_values[did]
+                    props = dict(feat["properties"])
+                    props[index] = val
+                    props["classification"] = classify_index_value(index, val)
+                    features.append({**feat, "properties": props})
+                else:
+                    features.append(feat)
+        else:
+            features = []
+
+        geojson = {
+            "type": "FeatureCollection",
+            "metadata": {
+                "sourceMode": "gee_uploaded",
+                "sourceLabel": source_label,
+                "period": str(year),
+                "mode": "historical",
+            },
+            "features": features,
+        }
+
+        meta = {
+            "key": key,
+            "year": year,
+            "index": index,
+            "source": "tif_uploaded",
+            "sourceLabel": source_label,
+            "cachedAt": now,
+            "fileName": clean_grid["fileName"],
+            "width": clean_grid["width"],
+            "height": clean_grid["height"],
+            "epsg": clean_grid["epsg"],
+        }
+
+        payload = {"meta": meta, "geojson": geojson, "rasterGrid": clean_grid}
+        _ensure_cache_dirs()
+        file_path.write_text(
+            json.dumps(payload, ensure_ascii=False, allow_nan=False), encoding="utf-8"
+        )
+        self.manifest[key] = meta
+        self._save_manifest()
+        return meta
+
+    def get_or_fetch_layer(self, year: int, index: str) -> dict:
+        key = _make_cache_key(year, index)
+        file_path = _resolve_layer_file_path(year, index)
+
+        existing_meta = self.manifest.get(key)
+        if existing_meta is None and file_path.exists():
+            try:
+                disk_file = json.loads(file_path.read_text(encoding="utf-8"))
+                meta = disk_file.get("meta", {})
+                if meta.get("key") == key and meta.get("source") != "demo":
+                    existing_meta = meta
+                    self.manifest[key] = existing_meta
+                    self._save_manifest()
+            except Exception:
+                pass
+
+        if existing_meta is not None and file_path.exists():
+            cached = json.loads(file_path.read_text(encoding="utf-8"))
+            custom_boundary = read_custom_boundary()
+            response_geojson = cached["geojson"]
+            if (
+                custom_boundary
+                and len(response_geojson.get("features", []))
+                != len(custom_boundary["geojson"]["features"])
+            ):
+                year_records = [r for r in store.get_records() if r.get("year") == year]
+                response_geojson = {
+                    **response_geojson,
+                    "features": build_spatial_features_from_boundary(
+                        boundary=custom_boundary,
+                        period_records=year_records,
+                        active_index=index,
+                        period=str(year),
+                        is_forecast=False,
+                    ),
+                }
+
+            return {
+                "source": cached["meta"]["source"],
+                "sourceLabel": cached["meta"]["sourceLabel"],
+                "year": year,
+                "index": index,
+                "cachedAt": cached["meta"]["cachedAt"],
+                "geojson": response_geojson,
+                "rasterGrid": _sanitize_grid(cached.get("rasterGrid")),
+            }
+
+        try:
+            gee_live = query_gee_landsat_metadata(year, index)
+        except Exception:
+            gee_live = None
+
+        year_records = [r for r in store.get_records() if r.get("year") == year]
+        active_meta = store.get_metadata()
+        source = "gee_uploaded" if year_records else "empty"
+        source_label = (
+            active_meta["sourceLabel"]
+            if year_records
+            else f"Chưa có dữ liệu .TIF hoặc CSV cho năm {year}"
+        )
+        if gee_live and gee_live.get("ok"):
+            source = "gee_live"
+            source_label = f"Dữ liệu GEE ({gee_live['message']})"
+
+        custom_boundary = read_custom_boundary()
+        features = (
+            build_spatial_features_from_boundary(
+                boundary=custom_boundary,
+                period_records=year_records,
+                active_index=index,
+                period=str(year),
+                is_forecast=False,
+            )
+            if custom_boundary
+            else []
+        )
+
+        geojson = {
+            "type": "FeatureCollection",
+            "metadata": {
+                "sourceMode": "gee_uploaded" if year_records else "empty",
+                "sourceLabel": source_label,
+                "period": str(year),
+                "mode": "historical",
+            },
+            "features": features,
+        }
+
+        return {
+            "source": source,
+            "sourceLabel": source_label,
+            "year": year,
+            "index": index,
+            "cachedAt": datetime.now(timezone.utc).isoformat(),
+            "geojson": geojson,
+            "rasterGrid": None,
+        }
+
+
+gee_cache = GeeCacheManager()

@@ -1,0 +1,6 @@
+{
+  "name": "HCMC WebGIS — Giám sát & Dự báo Môi trường TP.HCM",
+  "description": "Hệ thống WebGIS giám sát nhiệt độ bề mặt (LST), thảm thực vật (NDVI, VCI) và khô hạn (TVDI, TCI, VHI) tại TP. Hồ Chí Minh giai đoạn 2017–2026 từ dữ liệu Google Earth Engine và mô hình học sâu LSTM/GRU.",
+  "requestFramePermissions": [],
+  "author": "Cao Xuân Mai"
+}
