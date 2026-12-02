@@ -48,6 +48,8 @@ export default function App() {
   const [savedForecasts, setSavedForecasts] = useState([]);
   const [rasters, setRasters] = useState([]);
   const [customBoundary, setCustomBoundary] = useState(null);
+  const [boundaryLoaded, setBoundaryLoaded] = useState(false);
+  const [layersLoaded, setLayersLoaded] = useState(false);
 
   const [overviewLayer, setOverviewLayer] = useState('lst');
   const [overviewGeoJson, setOverviewGeoJson] = useState(null);
@@ -207,6 +209,15 @@ export default function App() {
           // ignore
         }
       })
+      .catch(() => {})
+      .finally(() => setLayersLoaded(true));
+
+    loadBoundaryFromDb()
+      .then((localBoundary) => {
+        if (localBoundary) {
+          setCustomBoundary((prev) => prev ?? localBoundary);
+        }
+      })
       .catch(() => {});
 
     fetch('/api/boundary')
@@ -234,6 +245,9 @@ export default function App() {
       .catch(async () => {
         const localBoundary = await loadBoundaryFromDb().catch(() => null);
         if (localBoundary) setCustomBoundary(localBoundary);
+      })
+      .finally(() => {
+        setBoundaryLoaded(true);
       });
   }, [loadCoreData]);
 
@@ -564,6 +578,8 @@ export default function App() {
               cacheEntries={cacheEntries}
               onCacheUpdated={loadCacheStatus}
               customBoundary={customBoundary}
+              boundaryLoaded={boundaryLoaded}
+              layersLoaded={layersLoaded}
               onSaveBoundary={handleSaveBoundary}
               readOnlyViewer={isViewerOnly}
               records={allRecords}
@@ -640,6 +656,7 @@ export default function App() {
               rasters={rasters}
               cacheEntries={cacheEntries}
               customBoundary={customBoundary}
+              boundaryLoaded={boundaryLoaded}
               districtFeatures={mapGeoJson?.features ?? overviewGeoJson?.features ?? []}
               appConfig={appConfig}
               onUpdateAppConfig={async (nextCfg) => {

@@ -1,0 +1,169 @@
+﻿TargetIndex,DistrictID,DistrictName,LatestActual,LSTM_NextPeriod,GRU_NextPeriod,LSTM_R2_Test,GRU_R2_Test
+TVDI,unit-an-dong-e118,An Đông,0.5658,0.5584,0.5194,-0.1103,-0.0523
+TVDI,unit-an-hoi-dong-318c,An Hội Đông,0.9955,0.6843,0.6876,-0.1103,-0.0523
+TVDI,unit-an-hoi-tay-7a11,An Hội Tây,1,0.6511,0.6485,-0.1103,-0.0523
+TVDI,unit-an-khanh-da29,An Khánh,0.585,0.4878,0.4565,-0.1103,-0.0523
+TVDI,unit-an-lac-0409,An Lạc,0.9226,0.6385,0.6375,-0.1103,-0.0523
+TVDI,unit-an-nhon-d9bb,An Nhơn,0.9145,0.6252,0.6459,-0.1103,-0.0523
+TVDI,unit-an-phu-c8cd,An Phú,0.9275,0.9773,0.954,-0.1103,-0.0523
+TVDI,unit-an-phu-dong-7b82,An Phú Đông,0.7678,0.63,0.603,-0.1103,-0.0523
+TVDI,unit-ba-ria-55ad,Bà Rịa,0.5563,0.4955,0.4817,-0.1103,-0.0523
+TVDI,unit-ban-co-81a9,Bàn Cờ,0.6571,0.5509,0.497,-0.1103,-0.0523
+TVDI,unit-bay-hien-85b1,Bảy Hiền,0.8635,0.5706,0.5786,-0.1103,-0.0523
+TVDI,unit-ben-cat-4a6d,Bến Cát,0.3707,0.6899,0.6947,-0.1103,-0.0523
+TVDI,unit-ben-thanh-d98a,Bến Thành,0.5912,0.5579,0.54,-0.1103,-0.0523
+TVDI,unit-binh-co-9298,Bình Cơ,0.576,0.6717,0.6556,-0.1103,-0.0523
+TVDI,unit-binh-dong-b6f7,Bình Đông,0.8911,0.55,0.5499,-0.1103,-0.0523
+TVDI,unit-binh-duong-82b1,Bình Dương,0.8496,0.8469,0.8491,-0.1103,-0.0523
+TVDI,unit-binh-hoa-d29c,Bình Hòa,1,0.8333,0.8233,-0.1103,-0.0523
+TVDI,unit-binh-hung-hoa-19d0,Bình Hưng Hòa,0.9179,0.724,0.7096,-0.1103,-0.0523
+TVDI,unit-binh-loi-trung-6c2e,Bình Lợi Trung,0.8864,0.5648,0.5719,-0.1103,-0.0523
+TVDI,unit-binh-phu-82fa,Bình Phú,0.7849,0.6364,0.6122,-0.1103,-0.0523
+TVDI,unit-binh-quoi-36a2,Bình Quới,0.4553,0.3421,0.2983,-0.1103,-0.0523
+TVDI,unit-binh-tan-58ff,Bình Tân,0.9736,0.7082,0.7134,-0.1103,-0.0523
+TVDI,unit-binh-tay-41ff,Bình Tây,0.8128,0.5615,0.5429,-0.1103,-0.0523
+TVDI,unit-binh-thanh-7ebc,Bình Thạnh,0.9643,0.6194,0.632,-0.1103,-0.0523
+TVDI,unit-binh-thoi-9123,Bình Thới,0.7866,0.5468,0.5343,-0.1103,-0.0523
+TVDI,unit-binh-tien-e726,Bình Tiên,0.6944,0.6144,0.5603,-0.1103,-0.0523
+TVDI,unit-binh-tri-dong-b1f1,Bình Trị Đông,0.9895,0.6513,0.6472,-0.1103,-0.0523
+TVDI,unit-binh-trung-b165,Bình Trưng,0.8676,0.5874,0.5612,-0.1103,-0.0523
+TVDI,unit-cat-lai-d93e,Cát Lái,0.5786,0.3867,0.3739,-0.1103,-0.0523
+TVDI,unit-cau-kieu-dad6,Cầu Kiệu,0.8759,0.5788,0.5729,-0.1103,-0.0523
+TVDI,unit-cau-ong-lanh-baf9,Cầu Ông Lãnh,0.4438,0.6224,0.6071,-0.1103,-0.0523
+TVDI,unit-chanh-hiep-3a12,Chánh Hiệp,0.8726,0.6655,0.6452,-0.1103,-0.0523
+TVDI,unit-chanh-hung-5567,Chánh Hưng,0.427,0.5296,0.4975,-0.1103,-0.0523
+TVDI,unit-chanh-phu-hoa-f9ee,Chánh Phú Hòa,0.5198,0.6901,0.697,-0.1103,-0.0523
+TVDI,unit-cho-lon-9c12,Chợ Lớn,0.661,0.5444,0.4996,-0.1103,-0.0523
+TVDI,unit-cho-quan-ec9b,Chợ Quán,0.4753,0.528,0.5032,-0.1103,-0.0523
+TVDI,unit-di-an-b291,Dĩ An,0.8896,0.9199,0.8995,-0.1103,-0.0523
+TVDI,unit-dien-hong-372a,Diên Hồng,0.9205,0.5805,0.5615,-0.1103,-0.0523
+TVDI,unit-dong-hoa-163c,Đông Hòa,0.9345,0.7885,0.7719,-0.1103,-0.0523
+TVDI,unit-dong-hung-thuan-6df9,Đông Hưng Thuận,1,0.7105,0.695,-0.1103,-0.0523
+TVDI,unit-duc-nhuan-4a56,Đức Nhuận,1,0.6391,0.6451,-0.1103,-0.0523
+TVDI,unit-gia-dinh-05f3,Gia Định,0.7395,0.5804,0.5472,-0.1103,-0.0523
+TVDI,unit-go-vap-4695,Gò Vấp,0.9366,0.7484,0.7675,-0.1103,-0.0523
+TVDI,unit-hanh-thong-89e9,Hạnh Thông,0.8966,0.6494,0.6503,-0.1103,-0.0523
+TVDI,unit-hiep-binh-f3d3,Hiệp Bình,0.7216,0.5702,0.5224,-0.1103,-0.0523
+TVDI,unit-hoa-binh-92e9,Hòa Bình,0.807,0.7328,0.7017,-0.1103,-0.0523
+TVDI,unit-hoa-hung-d86e,Hòa Hưng,0.8291,0.5856,0.5827,-0.1103,-0.0523
+TVDI,unit-hoa-loi-0b9f,Hòa Lợi,0.8136,0.7358,0.724,-0.1103,-0.0523
+TVDI,unit-khanh-hoi-bc8c,Khánh Hội,0.3581,0.5576,0.5263,-0.1103,-0.0523
+TVDI,unit-lai-thieu-ef63,Lái Thiêu,0.884,0.6537,0.6317,-0.1103,-0.0523
+TVDI,unit-linh-xuan-e17f,Linh Xuân,1,0.8886,0.8953,-0.1103,-0.0523
+TVDI,unit-long-binh-8756,Long Bình,0.7246,0.5968,0.5675,-0.1103,-0.0523
+TVDI,unit-long-huong-4162,Long Hương,0.3304,0.2413,0.2096,-0.1103,-0.0523
+TVDI,unit-long-nguyen-e758,Long Nguyên,0.6384,0.6137,0.5683,-0.1103,-0.0523
+TVDI,unit-long-phuoc-3107,Long Phước,0.4451,0.3167,0.3026,-0.1103,-0.0523
+TVDI,unit-long-truong-99b6,Long Trường,0.787,0.5506,0.5191,-0.1103,-0.0523
+TVDI,unit-minh-phung-17ac,Minh Phụng,0.6712,0.5191,0.4966,-0.1103,-0.0523
+TVDI,unit-nhieu-loc-5d67,Nhiêu Lộc,0.8947,0.5898,0.5786,-0.1103,-0.0523
+TVDI,unit-phu-an-8c8f,Phú An,0.7621,0.5854,0.5529,-0.1103,-0.0523
+TVDI,unit-phu-dinh-6b50,Phú Định,0.8662,0.5876,0.578,-0.1103,-0.0523
+TVDI,unit-phu-lam-8e5e,Phú Lâm,0.7507,0.6596,0.618,-0.1103,-0.0523
+TVDI,unit-phu-loi-853a,Phú Lợi,0.853,0.7703,0.7583,-0.1103,-0.0523
+TVDI,unit-phu-my-23aa,Phú Mỹ,0.426,0.5456,0.5302,-0.1103,-0.0523
+TVDI,unit-phu-nhuan-e6e9,Phú Nhuận,0.7579,0.583,0.5708,-0.1103,-0.0523
+TVDI,unit-phu-thanh-5519,Phú Thạnh,0.9354,0.6369,0.6358,-0.1103,-0.0523
+TVDI,unit-phu-tho-9d2d,Phú Thọ,0.8311,0.643,0.6066,-0.1103,-0.0523
+TVDI,unit-phu-tho-hoa-a70e,Phú Thọ Hòa,0.7385,0.6406,0.5918,-0.1103,-0.0523
+TVDI,unit-phu-thuan-af2c,Phú Thuận,0.2528,0.1321,0.1327,-0.1103,-0.0523
+TVDI,unit-phuoc-long-db4f,Phước Long,1,0.927,0.8949,-0.1103,-0.0523
+TVDI,unit-phuoc-thang-aa01,Phước Thắng,0.2763,0.2036,0.1746,-0.1103,-0.0523
+TVDI,unit-rach-dua-b275,Rạch Dừa,0.352,0.6009,0.5624,-0.1103,-0.0523
+TVDI,unit-sai-gon-8ae6,Sài Gòn,0.2885,0.4402,0.4016,-0.1103,-0.0523
+TVDI,unit-tam-binh-6fac,Tam Bình,0.9823,0.7323,0.7336,-0.1103,-0.0523
+TVDI,unit-tam-long-4f21,Tam Long,0.4666,0.6199,0.6055,-0.1103,-0.0523
+TVDI,unit-tam-thang-3808,Tam Thắng,0.2331,0.5886,0.5466,-0.1103,-0.0523
+TVDI,unit-tan-binh-75f8,Tân Bình,0.9523,0.5804,0.5847,-0.1103,-0.0523
+TVDI,unit-tan-dinh-59e5,Tân Định,0.5945,0.5199,0.4743,-0.1103,-0.0523
+TVDI,unit-tan-dong-hiep-ee77,Tân Đông Hiệp,0.7732,0.7839,0.7898,-0.1103,-0.0523
+TVDI,unit-tan-hai-eb1f,Tân Hải,0.3052,0.2677,0.2377,-0.1103,-0.0523
+TVDI,unit-tan-hiep-f275,Tân Hiệp,0.9537,0.8292,0.8146,-0.1103,-0.0523
+TVDI,unit-tan-hoa-dd92,Tân Hòa,0.8994,0.5884,0.5891,-0.1103,-0.0523
+TVDI,unit-tan-hung-b573,Tân Hưng,0.6412,0.5392,0.5263,-0.1103,-0.0523
+TVDI,unit-tan-khanh-6840,Tân Khánh,0.8501,0.7205,0.695,-0.1103,-0.0523
+TVDI,unit-tan-my-b001,Tân Mỹ,0.7444,0.5521,0.523,-0.1103,-0.0523
+TVDI,unit-tan-phu-ac81,Tân Phú,0.8419,0.6762,0.6982,-0.1103,-0.0523
+TVDI,unit-tan-phuoc-03cf,Tân Phước,0.2507,0.4218,0.3931,-0.1103,-0.0523
+TVDI,unit-tan-son-a57d,Tân Sơn,0.9769,0.7945,0.7844,-0.1103,-0.0523
+TVDI,unit-tan-son-hoa-f778,Tân Sơn Hòa,0.8863,0.655,0.658,-0.1103,-0.0523
+TVDI,unit-tan-son-nhat-a065,Tân Sơn Nhất,0.8912,0.6687,0.6626,-0.1103,-0.0523
+TVDI,unit-tan-son-nhi-d034,Tân Sơn Nhì,0.9163,0.6184,0.6317,-0.1103,-0.0523
+TVDI,unit-tan-tao-5d25,Tân Tạo,1,0.652,0.6742,-0.1103,-0.0523
+TVDI,unit-tan-thanh-3d86,Tân Thành,0.4035,0.604,0.595,-0.1103,-0.0523
+TVDI,unit-tan-thoi-hiep-2f06,Tân Thới Hiệp,0.8254,0.7631,0.7455,-0.1103,-0.0523
+TVDI,unit-tan-thuan-2e01,Tân Thuận,0.8478,0.5746,0.5546,-0.1103,-0.0523
+TVDI,unit-tan-uyen-9eb1,Tân Uyên,0.6178,0.6771,0.6805,-0.1103,-0.0523
+TVDI,unit-tang-nhon-phu-1317,Tăng Nhơn Phú,1,0.9369,0.9318,-0.1103,-0.0523
+TVDI,unit-tay-nam-b25e,Tây Nam,0.7876,0.5885,0.5516,-0.1103,-0.0523
+TVDI,unit-tay-thanh-3a9c,Tây Thạnh,1,0.7324,0.7254,-0.1103,-0.0523
+TVDI,unit-thanh-my-tay-249e,Thạnh Mỹ Tây,0.5916,0.4736,0.425,-0.1103,-0.0523
+TVDI,unit-thoi-an-dddc,Thới An,0.9739,0.6629,0.6275,-0.1103,-0.0523
+TVDI,unit-thoi-hoa-c664,Thới Hòa,0.8931,0.7664,0.7522,-0.1103,-0.0523
+TVDI,unit-thong-tay-hoi-a8c4,Thông Tây Hội,0.9266,0.6502,0.6518,-0.1103,-0.0523
+TVDI,unit-thu-dau-mot-7ea1,Thủ Dầu Một,0.8741,0.6871,0.6654,-0.1103,-0.0523
+TVDI,unit-thu-duc-5fde,Thủ Đức,0.8765,0.851,0.8233,-0.1103,-0.0523
+TVDI,unit-thuan-an-c0cb,Thuận An,0.8367,0.6511,0.6275,-0.1103,-0.0523
+TVDI,unit-thuan-giao-d21b,Thuận Giao,0.9828,0.8991,0.8872,-0.1103,-0.0523
+TVDI,unit-trung-my-tay-e473,Trung Mỹ Tây,0.8666,0.6931,0.6757,-0.1103,-0.0523
+TVDI,unit-vinh-hoi-ab98,Vĩnh Hội,0.3441,0.4966,0.4762,-0.1103,-0.0523
+TVDI,unit-vinh-tan-f7b0,Vĩnh Tân,0.6506,0.7738,0.7617,-0.1103,-0.0523
+TVDI,unit-vung-tau-2473,Vũng Tàu,0.2098,0.4163,0.3731,-0.1103,-0.0523
+TVDI,unit-vuon-lai-752c,Vườn Lài,0.7364,0.5438,0.524,-0.1103,-0.0523
+TVDI,unit-xom-chieu-d180,Xóm Chiếu,0.4808,0.5074,0.4815,-0.1103,-0.0523
+TVDI,unit-xuan-hoa-9fc7,Xuân Hòa,0.7289,0.5437,0.5343,-0.1103,-0.0523
+TVDI,unit-an-long-a605,An Long,0.4396,0.7069,0.7088,-0.1103,-0.0523
+TVDI,unit-an-nhon-tay-54fa,An Nhơn Tây,0.7304,0.5959,0.5487,-0.1103,-0.0523
+TVDI,unit-an-thoi-dong-6eb9,An Thới Đông,0.124,0.0363,0.0332,-0.1103,-0.0523
+TVDI,unit-ba-diem-2141,Bà Điểm,0.959,0.6236,0.6266,-0.1103,-0.0523
+TVDI,unit-bac-tan-uyen-0b6e,Bắc Tân Uyên,0.5134,0.6502,0.6287,-0.1103,-0.0523
+TVDI,unit-bau-bang-b52e,Bàu Bàng,0.6856,0.7004,0.6913,-0.1103,-0.0523
+TVDI,unit-bau-lam-f82d,Bàu Lâm,0.0111,0.6477,0.6182,-0.1103,-0.0523
+TVDI,unit-binh-chanh-4ee3,Bình Chánh,0.6845,0.5934,0.5828,-0.1103,-0.0523
+TVDI,unit-binh-chau-8ef9,Bình Châu,0.0701,0.5537,0.5202,-0.1103,-0.0523
+TVDI,unit-binh-gia-9806,Bình Giã,0.1372,0.7479,0.7169,-0.1103,-0.0523
+TVDI,unit-binh-hung-ef0d,Bình Hưng,0.6516,0.526,0.4805,-0.1103,-0.0523
+TVDI,unit-binh-khanh-bce7,Bình Khánh,0.1293,0.1026,0.1123,-0.1103,-0.0523
+TVDI,unit-binh-loi-482b,Bình Lợi,0.8615,0.4787,0.4777,-0.1103,-0.0523
+TVDI,unit-binh-my-eeb0,Bình Mỹ,0.7808,0.5803,0.5529,-0.1103,-0.0523
+TVDI,unit-can-gio-4df0,Cần Giờ,0.1725,0.1364,0.1268,-0.1103,-0.0523
+TVDI,unit-chau-duc-7bf8,Châu Đức,0.2669,0.4736,0.4557,-0.1103,-0.0523
+TVDI,unit-chau-pha-651e,Châu Pha,0.3577,0.6044,0.5896,-0.1103,-0.0523
+TVDI,unit-cu-chi-45cf,Củ Chi,0.6732,0.6204,0.6123,-0.1103,-0.0523
+TVDI,unit-dat-do-73c0,Đất Đỏ,0.4703,0.5899,0.5669,-0.1103,-0.0523
+TVDI,unit-dau-tieng-2e3d,Dầu Tiếng,0.4205,0.3869,0.3756,-0.1103,-0.0523
+TVDI,unit-dong-thanh-c5db,Đông Thạnh,0.8689,0.6227,0.5943,-0.1103,-0.0523
+TVDI,unit-hiep-phuoc-6ac6,Hiệp Phước,0.5423,0.2398,0.1755,-0.1103,-0.0523
+TVDI,unit-ho-tram-0f01,Hồ Tràm,0.181,0.459,0.4285,-0.1103,-0.0523
+TVDI,unit-hoa-hiep-bcf0,Hòa Hiệp,0.2444,0.7273,0.6745,-0.1103,-0.0523
+TVDI,unit-hoa-hoi-9480,Hòa Hội,0.1777,0.6502,0.6047,-0.1103,-0.0523
+TVDI,unit-hoc-mon-ebc8,Hóc Môn,0.7701,0.5828,0.5684,-0.1103,-0.0523
+TVDI,unit-hung-long-6b18,Hưng Long,0.9311,0.583,0.5603,-0.1103,-0.0523
+TVDI,unit-kim-long-37cc,Kim Long,0.33,0.613,0.5839,-0.1103,-0.0523
+TVDI,unit-long-dien-0608,Long Điền,0.2858,0.3634,0.3196,-0.1103,-0.0523
+TVDI,unit-long-hai-dedd,Long Hải,0.4204,0.4075,0.3857,-0.1103,-0.0523
+TVDI,unit-long-hoa-25af,Long Hòa,0.6964,0.6889,0.671,-0.1103,-0.0523
+TVDI,unit-long-son-d85a,Long Sơn,0.1678,0.1074,0.0793,-0.1103,-0.0523
+TVDI,unit-minh-thanh-891a,Minh Thạnh,0.6076,0.5675,0.5578,-0.1103,-0.0523
+TVDI,unit-ngai-giao-6d75,Ngãi Giao,0.3019,0.745,0.7056,-0.1103,-0.0523
+TVDI,unit-nghia-thanh-5086,Nghĩa Thành,0.4279,0.7905,0.7545,-0.1103,-0.0523
+TVDI,unit-nha-be-4fa9,Nhà Bè,0.5298,0.2887,0.2478,-0.1103,-0.0523
+TVDI,unit-nhuan-duc-8e1c,Nhuận Đức,0.8268,0.609,0.585,-0.1103,-0.0523
+TVDI,unit-phu-giao-2607,Phú Giáo,0.57,0.6892,0.676,-0.1103,-0.0523
+TVDI,unit-phu-hoa-dong-6733,Phú Hòa Đông,0.6629,0.538,0.5264,-0.1103,-0.0523
+TVDI,unit-phuoc-hai-df5a,Phước Hải,0.429,0.5344,0.5142,-0.1103,-0.0523
+TVDI,unit-phuoc-hoa-c834,Phước Hòa,0.5439,0.674,0.6598,-0.1103,-0.0523
+TVDI,unit-phuoc-thanh-d7e5,Phước Thành,0.6126,0.7224,0.7176,-0.1103,-0.0523
+TVDI,unit-tan-an-hoi-1e83,Tân An Hội,0.7442,0.65,0.6311,-0.1103,-0.0523
+TVDI,unit-tan-nhut-d27e,Tân Nhựt,0.9308,0.5463,0.5329,-0.1103,-0.0523
+TVDI,unit-tan-vinh-loc-d12e,Tân Vĩnh Lộc,0.9341,0.6584,0.6518,-0.1103,-0.0523
+TVDI,unit-thai-my-4c6f,Thái Mỹ,0.8998,0.5952,0.5784,-0.1103,-0.0523
+TVDI,unit-thanh-an-df34,Thanh An,0.4868,0.6471,0.6452,-0.1103,-0.0523
+TVDI,unit-thanh-an-68ea,Thạnh An,0,0.0477,0.021,-0.1103,-0.0523
+TVDI,unit-thuong-tan-9d26,Thường Tân,0.3006,0.5323,0.4881,-0.1103,-0.0523
+TVDI,unit-tru-van-tho-a806,Trừ Văn Thố,0.7369,0.6565,0.6354,-0.1103,-0.0523
+TVDI,unit-vinh-loc-41e8,Vĩnh Lộc,0.8581,0.5816,0.5636,-0.1103,-0.0523
+TVDI,unit-xuan-son-a07d,Xuân Sơn,0.3118,0.6682,0.6255,-0.1103,-0.0523
+TVDI,unit-xuan-thoi-son-24e2,Xuân Thới Sơn,0.7156,0.5265,0.5022,-0.1103,-0.0523
+TVDI,unit-xuyen-moc-0cad,Xuyên Mộc,0.0878,0.4761,0.4342,-0.1103,-0.0523
+TVDI,unit-con-dao-ad00,Côn Đảo,0.2221,0.0488,0.0068,-0.1103,-0.0523

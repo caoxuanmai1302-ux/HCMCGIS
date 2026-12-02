@@ -79,6 +79,8 @@ export function WebGisMapPage({
   cacheEntries,
   onCacheUpdated,
   customBoundary,
+  boundaryLoaded = true,
+  layersLoaded = true,
   onSaveBoundary,
   onRastersUpdated,
   readOnlyViewer = false,
@@ -995,7 +997,12 @@ export function WebGisMapPage({
               {!readOnlyViewer && (
                 <div className="pt-1.5 border-t border-slate-100 space-y-1.5">
                   <div className="text-[11px] font-medium text-slate-600 truncate">
-                    Ranh giới: {customBoundary ? `${customBoundary.fileName} (${customBoundary.featureCount} vùng)` : 'Chưa nạp ranh giới .ZIP'}
+                    Ranh giới:{' '}
+                    {customBoundary
+                      ? `${customBoundary.fileName} (${customBoundary.featureCount} vùng)`
+                      : boundaryLoaded
+                      ? 'Chưa nạp ranh giới .ZIP'
+                      : 'Đang nạp ranh giới...'}
                   </div>
                   <div className="grid grid-cols-2 gap-1.5">
                     <label className="inline-flex items-center justify-center gap-1 px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[11px] font-medium cursor-pointer">
@@ -1034,7 +1041,7 @@ export function WebGisMapPage({
           )}
         </div>
 
-        {!readOnlyViewer && !customBoundary && onSaveBoundary && (
+        {boundaryLoaded && !readOnlyViewer && !customBoundary && onSaveBoundary && (
           <div className="absolute top-3 left-14 z-[400] max-w-md bg-amber-50/95 backdrop-blur-sm border border-amber-300 shadow-md rounded-md px-3 py-2 text-xs text-amber-950 flex items-center gap-2.5">
             <span className="leading-snug">
               Chưa có file ranh giới <strong>.ZIP</strong>. Hãy tải lên ranh giới Shapefile để hiển thị đúng khu vực.
@@ -1105,7 +1112,9 @@ export function WebGisMapPage({
           <div className="text-[10px] text-slate-500 truncate">
             {activeRaster
               ? `Lưới ${meta.code} năm ${selectedYear} (${activeRaster.width}×${activeRaster.height})`
-              : `Chưa có dữ liệu ${meta.code} ${selectedYear}`}
+              : layersLoaded
+              ? `Chưa có dữ liệu ${meta.code} ${selectedYear}`
+              : `Đang nạp dữ liệu ${meta.code} ${selectedYear}...`}
           </div>
         </div>
 
