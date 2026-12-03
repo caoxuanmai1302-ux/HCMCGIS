@@ -1,3 +1,4 @@
+import gzip
 import json
 import math
 import mimetypes
@@ -143,15 +144,36 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
         # Keep stdout clean
         pass
 
+    def _should_gzip(self, body_len: int, content_type: str) -> bool:
+        if body_len <= 1024:
+            return False
+        accept_enc = (self.headers.get("Accept-Encoding") or "").lower()
+        if "gzip" not in accept_enc:
+            return False
+        ctype = content_type.split(";")[0].strip().lower()
+        return ctype in (
+            "application/json",
+            "application/geo+json",
+            "application/javascript",
+            "text/javascript",
+            "text/css",
+            "text/html",
+            "text/plain",
+            "text/csv",
+        )
+
     def _send_json(self, payload, status: int = 200):
-        clean = _sanitize_json_value(payload)
-        body = json.dumps(clean, ensure_ascii=False, allow_nan=False).encode("utf-8")
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        except ValueError:
+            clean = _sanitize_json_value(payload)
+            body = json.dumps(clean, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        self._send_bytes(
+            body,
+            "application/json; charset=utf-8",
+            status=status,
+            extra_headers={"Cache-Control": "no-store"},
+        )
 
     def _send_bytes(
         self,
@@ -160,14 +182,22 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
         status: int = 200,
         extra_headers: dict[str, str] | None = None,
     ):
+        use_gzip = self._should_gzip(len(body), content_type)
+        payload = gzip.compress(body, compresslevel=5) if use_gzip else body
         self.send_response(status)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Content-Length", str(len(payload)))
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         if extra_headers:
             for k, v in extra_headers.items():
                 self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(payload)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def _read_json_body(self) -> dict:
         length = int(self.headers.get("Content-Length", "0"))
@@ -729,14 +759,23 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             target = (GEOTIFF_DIR / safe_name).resolve()
             if not str(target).startswith(str(GEOTIFF_DIR.resolve())) or not target.is_file():
                 return self._send_json({"error": "NOT_FOUND"}, status=404)
-            return self._send_bytes(
-                target.read_bytes(),
-                "image/tiff",
-                extra_headers={
-                    "Content-Disposition": f'inline; filename="{safe_name}"',
-                    "Cache-Control": "no-store",
-                },
-            )
+            file_size = target.stat().st_size
+            self.send_response(200)
+            self.send_header("Content-Type", "image/tiff")
+            self.send_header("Content-Length", str(file_size))
+            self.send_header("Content-Disposition", f'inline; filename="{safe_name}"')
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            try:
+                with target.open("rb") as fh:
+                    while True:
+                        chunk = fh.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
 
         # Serve static frontend from dist/
         if path.startswith("/api/"):
@@ -1159,9 +1198,14 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
         return self._send_json({"error": "NOT_FOUND"}, status=404)
 
 
+class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 def run_server():
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), WebGisRequestHandler)
-    print(f"HCMC WebGIS Python Server listening on http://localhost:{PORT}")
+    server = ReusableThreadingHTTPServer(("0.0.0.0", PORT), WebGisRequestHandler)
+    print(f"HCMC WebGIS Python Server listening on http://localhost:{PORT}", flush=True)
     server.serve_forever()
 
 

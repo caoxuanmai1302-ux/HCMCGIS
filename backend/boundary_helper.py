@@ -2,12 +2,19 @@ import json
 import math
 import os
 import re
+import threading
 from pathlib import Path
 from typing import Any, Optional
 
 from .indices import classify_index_value, make_unit_id
 
 BOUNDARY_PATH = Path(os.getcwd()) / "data" / "custom_boundary.json"
+_BOUNDARY_LOCK = threading.Lock()
+_BOUNDARY_CACHE: dict[str, Any] = {
+    "sig": None,
+    "boundary": None,
+    "units": None,
+}
 
 UNIT_KEYS = [
     "districtName",
@@ -51,17 +58,41 @@ PARENT_KEYS = [
 ]
 
 
-def read_custom_boundary() -> Optional[dict]:
+def _get_boundary_entry() -> tuple[Optional[dict], Optional[list[dict]]]:
     if not BOUNDARY_PATH.exists():
-        return None
+        with _BOUNDARY_LOCK:
+            _BOUNDARY_CACHE["sig"] = None
+            _BOUNDARY_CACHE["boundary"] = None
+            _BOUNDARY_CACHE["units"] = None
+        return None, None
+    try:
+        st = BOUNDARY_PATH.stat()
+        sig = (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None, None
+
+    with _BOUNDARY_LOCK:
+        if _BOUNDARY_CACHE["sig"] == sig and _BOUNDARY_CACHE["boundary"] is not None:
+            return _BOUNDARY_CACHE["boundary"], _BOUNDARY_CACHE["units"]
+
     try:
         parsed = json.loads(BOUNDARY_PATH.read_text(encoding="utf-8"))
         features = parsed.get("geojson", {}).get("features", [])
         if parsed.get("geojson", {}).get("type") == "FeatureCollection" and len(features) > 0:
-            return parsed
-        return None
+            units = _compute_boundary_units(parsed)
+            with _BOUNDARY_LOCK:
+                _BOUNDARY_CACHE["sig"] = sig
+                _BOUNDARY_CACHE["boundary"] = parsed
+                _BOUNDARY_CACHE["units"] = units
+            return parsed, units
+        return None, None
     except Exception:
-        return None
+        return None, None
+
+
+def read_custom_boundary() -> Optional[dict]:
+    boundary, _ = _get_boundary_entry()
+    return boundary
 
 
 def _is_readable_text_name(val: Any) -> bool:
@@ -130,7 +161,7 @@ def _compute_feature_centroid(feat: dict) -> tuple[float, float]:
     return round(sum_lat / count, 5), round(sum_lng / count, 5)
 
 
-def extract_boundary_units(boundary: dict) -> list[dict]:
+def _compute_boundary_units(boundary: dict) -> list[dict]:
     features = boundary.get("geojson", {}).get("features", [])
     raw_names = [
         _extract_shapefile_unit_and_parent(f.get("properties") or {}, idx)
@@ -164,6 +195,7 @@ def extract_boundary_units(boundary: dict) -> list[dict]:
                 suffix += 1
             district_id = f"{district_id}-{suffix}"
         used_final_ids.add(district_id)
+        c_lat, c_lng = _compute_feature_centroid(f)
 
         units.append(
             {
@@ -172,10 +204,19 @@ def extract_boundary_units(boundary: dict) -> list[dict]:
                 "rawName": unit_name,
                 "type": parent_name or "Đơn vị Shapefile",
                 "areaKm2": 0,
+                "centroidLat": c_lat,
+                "centroidLng": c_lng,
                 "feature": f,
             }
         )
     return units
+
+
+def extract_boundary_units(boundary: dict) -> list[dict]:
+    cached_boundary, cached_units = _get_boundary_entry()
+    if cached_boundary is boundary and cached_units is not None:
+        return cached_units
+    return _compute_boundary_units(boundary)
 
 
 def build_spatial_features_from_boundary(
@@ -203,7 +244,10 @@ def build_spatial_features_from_boundary(
         district_id = u["id"]
         display_name = u["name"]
         unit_name = u["rawName"]
-        c_lat, c_lng = _compute_feature_centroid(f)
+        if "centroidLat" in u and "centroidLng" in u:
+            c_lat, c_lng = u["centroidLat"], u["centroidLng"]
+        else:
+            c_lat, c_lng = _compute_feature_centroid(f)
 
         rec = (
             record_by_id.get(district_id)

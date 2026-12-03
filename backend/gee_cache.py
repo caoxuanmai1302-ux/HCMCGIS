@@ -35,17 +35,62 @@ def _resolve_layer_file_path(year: int, index: str) -> Path:
     return file_path
 
 
+def _extract_meta_from_layer_file(file_path: Path) -> Optional[dict]:
+    try:
+        with file_path.open("r", encoding="utf-8") as fh:
+            head = fh.read(4096)
+        idx = head.find('"meta"')
+        if idx != -1:
+            brace_start = head.find("{", idx)
+            if brace_start != -1:
+                depth = 0
+                in_str = False
+                escape = False
+                for pos in range(brace_start, len(head)):
+                    ch = head[pos]
+                    if escape:
+                        escape = False
+                        continue
+                    if ch == "\\":
+                        escape = True
+                        continue
+                    if ch == '"':
+                        in_str = not in_str
+                        continue
+                    if not in_str:
+                        if ch == "{":
+                            depth += 1
+                        elif ch == "}":
+                            depth -= 1
+                            if depth == 0:
+                                meta = json.loads(head[brace_start : pos + 1])
+                                if isinstance(meta, dict) and meta.get("key") and meta.get("source") != "demo":
+                                    return meta
+                                break
+        parsed = json.loads(file_path.read_text(encoding="utf-8"))
+        meta = parsed.get("meta")
+        if isinstance(meta, dict) and meta.get("key") and meta.get("source") != "demo":
+            return meta
+    except Exception:
+        pass
+    return None
+
+
 def _sanitize_grid(grid: Optional[dict]) -> Optional[dict]:
     if not grid:
         return None
-    clean = dict(grid)
-    raw_data = clean.get("data")
+    raw_data = grid.get("data")
     if isinstance(raw_data, list):
+        has_bad = any(isinstance(v, float) and not math.isfinite(v) for v in raw_data)
+        if not has_bad:
+            return grid
+        clean = dict(grid)
         clean["data"] = [
             None if (v is None or (isinstance(v, float) and not math.isfinite(v))) else v
             for v in raw_data
         ]
-    return clean
+        return clean
+    return grid
 
 
 class GeeCacheManager:
@@ -55,13 +100,18 @@ class GeeCacheManager:
 
     def _load_manifest(self) -> dict[str, dict]:
         m: dict[str, dict] = {}
+        manifest_dirty = False
         if MANIFEST_PATH.exists():
             try:
                 arr = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
                 if isinstance(arr, list):
                     for item in arr:
                         if isinstance(item, dict) and item.get("key") and item.get("source") != "demo":
-                            m[item["key"]] = item
+                            key = item["key"]
+                            if (LAYERS_DIR / f"{key}.json").is_file():
+                                m[key] = item
+                            else:
+                                manifest_dirty = True
             except Exception:
                 pass
 
@@ -69,15 +119,22 @@ class GeeCacheManager:
             for fname in os.listdir(LAYERS_DIR):
                 if not fname.endswith(".json"):
                     continue
-                try:
-                    parsed = json.loads((LAYERS_DIR / fname).read_text(encoding="utf-8"))
-                    meta = parsed.get("meta")
-                    if isinstance(meta, dict) and meta.get("key") and meta.get("source") != "demo":
-                        key = meta["key"]
-                        if key not in m or (parsed.get("rasterGrid") and meta.get("source") == "tif_uploaded"):
-                            m[key] = meta
-                except Exception:
-                    pass
+                stem = fname[:-5]
+                if stem in m:
+                    continue
+                meta = _extract_meta_from_layer_file(LAYERS_DIR / fname)
+                if meta:
+                    m[meta["key"]] = meta
+                    manifest_dirty = True
+
+        if manifest_dirty or (m and not MANIFEST_PATH.exists()):
+            try:
+                items = sorted(m.values(), key=lambda x: (x["year"], x["index"]))
+                MANIFEST_PATH.write_text(
+                    json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+            except Exception:
+                pass
         return m
 
     def _save_manifest(self):
@@ -231,10 +288,12 @@ class GeeCacheManager:
                 "rasterGrid": _sanitize_grid(cached.get("rasterGrid")),
             }
 
-        try:
-            gee_live = query_gee_landsat_metadata(year, index)
-        except Exception:
-            gee_live = None
+        gee_live = None
+        if os.environ.get("GEE_LIVE_METADATA", "").strip().lower() == "true":
+            try:
+                gee_live = query_gee_landsat_metadata(year, index)
+            except Exception:
+                gee_live = None
 
         year_records = [r for r in store.get_records() if r.get("year") == year]
         active_meta = store.get_metadata()

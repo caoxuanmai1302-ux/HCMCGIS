@@ -13,14 +13,13 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DataManagementPage } from './pages/DataManagementPage';
 import { ForecastPage } from './pages/ForecastPage';
 import { MethodologyPage } from './pages/MethodologyPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { WebGisMapPage } from './pages/WebGisMapPage';
-import { syncGeoTiffFolderFiles } from './services/geotiffFolderSync';
 import {
   clearBoundaryFromDb,
   loadAllRasterLayersFromDb,
@@ -66,6 +65,8 @@ export default function App() {
   const [cacheEntries, setCacheEntries] = useState([]);
   const [appConfig, setAppConfig] = useState({ hideDataManagement: false });
   const [showMapChartModal, setShowMapChartModal] = useState(false);
+  const [spatialRevision, setSpatialRevision] = useState(0);
+  const lastLayerFetchKeyRef = useRef('');
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try {
       const saved = localStorage.getItem('hcmc_gis_sidebar_open');
@@ -149,31 +150,18 @@ export default function App() {
     loadCoreData();
     loadAllRasterLayersFromDb()
       .then(async (loaded) => {
-        let activeLoaded = loaded;
-        try {
-          const folderSync = await syncGeoTiffFolderFiles({
-            existingRasters: loaded,
-          });
-          if (folderSync.syncedCount > 0) {
-            activeLoaded = folderSync.allLayers;
-            await loadCacheStatus();
-          }
-        } catch {
-          // ignore folder sync errors
-        }
-
-        if (activeLoaded.length > 0) {
-          setRasters(activeLoaded);
-          const hasDefault = activeLoaded.some(
+        if (loaded.length > 0) {
+          setRasters(loaded);
+          const hasDefault = loaded.some(
             (r) => r.year === 2026 && r.indexKey === 'lst'
           );
           if (!hasDefault) {
-            const has2026 = activeLoaded.some((r) => r.year === 2026);
+            const has2026 = loaded.some((r) => r.year === 2026);
             const targetYear = has2026
               ? 2026
-              : Math.max(...activeLoaded.map((r) => r.year));
+              : Math.max(...loaded.map((r) => r.year));
             setSelectedYear(targetYear);
-            const yearLayers = activeLoaded.filter((r) => r.year === targetYear);
+            const yearLayers = loaded.filter((r) => r.year === targetYear);
             if (!yearLayers.some((r) => r.indexKey === 'lst') && yearLayers[0]) {
               const preferred =
                 yearLayers.find((r) => r.indexKey === 'ndvi') ?? yearLayers[0];
@@ -265,6 +253,7 @@ export default function App() {
       }
       const json = await res.json();
       setCustomBoundary(json.saved);
+      setSpatialRevision((r) => r + 1);
       await loadCoreData();
     },
     [loadCoreData]
@@ -274,20 +263,33 @@ export default function App() {
     await clearBoundaryFromDb().catch(() => {});
     await fetch('/api/boundary', { method: 'DELETE' });
     setCustomBoundary(null);
+    setSpatialRevision((r) => r + 1);
     await loadCoreData();
   }, [loadCoreData]);
 
   useEffect(() => {
+    if (activeTab !== 'overview' && activeTab !== 'data') {
+      return;
+    }
     fetch(`/api/spatial?index=${overviewLayer}&mode=current`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => setOverviewGeoJson(data))
       .catch(() => setOverviewGeoJson(null));
-  }, [overviewLayer, datasetMeta?.id, customBoundary?.uploadedAt]);
+  }, [activeTab, overviewLayer, spatialRevision]);
 
   const fetchActiveMapLayer = useCallback(async () => {
     if (mapMode === 'compare') {
       return;
     }
+    const fetchKey =
+      mapMode === 'forecast'
+        ? `forecast|${mapIndex}|${mapForecastModel}|${selectedForecastId || ''}|${spatialRevision}`
+        : `hist|${selectedYear}|${mapIndex}|${spatialRevision}`;
+    if (lastLayerFetchKeyRef.current === fetchKey) {
+      return;
+    }
+    lastLayerFetchKeyRef.current = fetchKey;
+
     if (mapMode === 'forecast') {
       const params = new URLSearchParams({
         index: mapIndex,
@@ -308,6 +310,7 @@ export default function App() {
         setMapForecastError(null);
         setMapGeoJson(await r.json());
       } catch {
+        lastLayerFetchKeyRef.current = '';
         setMapGeoJson(null);
       }
       return;
@@ -323,15 +326,17 @@ export default function App() {
         setMapLayerMeta(payload);
         setMapGeoJson(payload.geojson);
         await loadCacheStatus();
+      } else {
+        lastLayerFetchKeyRef.current = '';
       }
     } catch {
-      // ignore
+      lastLayerFetchKeyRef.current = '';
     }
-  }, [mapMode, mapIndex, selectedYear, mapForecastModel, selectedForecastId, loadCacheStatus]);
+  }, [mapMode, mapIndex, selectedYear, mapForecastModel, selectedForecastId, spatialRevision, loadCacheStatus]);
 
   useEffect(() => {
     fetchActiveMapLayer();
-  }, [fetchActiveMapLayer, datasetMeta?.id, savedForecasts, customBoundary?.uploadedAt]);
+  }, [fetchActiveMapLayer]);
 
   const urlViewerMode =
     typeof window !== 'undefined' &&
@@ -592,6 +597,7 @@ export default function App() {
                   setMapMode('historical');
                   setSelectedYear(focusYear);
                 }
+                setSpatialRevision((r) => r + 1);
                 loadCacheStatus();
               }}
             />
@@ -679,11 +685,15 @@ export default function App() {
                   setSelectedYear(focusYear);
                   setActiveTab('map');
                 }
+                setSpatialRevision((r) => r + 1);
                 loadCacheStatus();
               }}
               onSaveBoundary={handleSaveBoundary}
               onClearBoundary={handleClearBoundary}
-              onDatasetUpdated={loadCoreData}
+              onDatasetUpdated={async () => {
+                setSpatialRevision((r) => r + 1);
+                await loadCoreData();
+              }}
             />
           )}
 
