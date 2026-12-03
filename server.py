@@ -13,6 +13,7 @@ from backend.boundary_helper import (
     BOUNDARY_PATH,
     build_spatial_features_from_boundary,
     extract_boundary_units,
+    get_boundary_signature,
     read_custom_boundary,
 )
 from backend.gee_cache import VALID_INDICES, gee_cache
@@ -84,6 +85,7 @@ def _build_forecast_geojson(
     district_forecasts: list[dict],
     forecast_id: str | None = None,
     forecast_label: str | None = None,
+    include_geometry: bool = True,
 ) -> dict:
     latest_period = periods[-1] if periods else "2026"
     latest_records = [r for r in records if r["period"] == latest_period]
@@ -117,6 +119,7 @@ def _build_forecast_geojson(
             forecast_target_key=target_key,
             forecast_by_id=forecast_map,
             forecast_by_name=forecast_by_name,
+            include_geometry=include_geometry,
         )
         if custom_boundary
         else []
@@ -162,7 +165,12 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             "text/csv",
         )
 
-    def _send_json(self, payload, status: int = 200):
+    def _send_json(
+        self,
+        payload,
+        status: int = 200,
+        extra_headers: dict[str, str] | None = None,
+    ):
         try:
             body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
         except ValueError:
@@ -172,7 +180,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             body,
             "application/json; charset=utf-8",
             status=status,
-            extra_headers={"Cache-Control": "no-store"},
+            extra_headers=extra_headers if extra_headers is not None else {"Cache-Control": "no-store"},
         )
 
     def _send_bytes(
@@ -399,6 +407,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             periods = store.get_available_periods()
             idx_param = query.get("index", "lst").lower()
             active_index = idx_param if idx_param in VALID_INDICES else "lst"
+            compact = query.get("compact", "").lower() in ("1", "true")
 
             mode_param = query.get("mode", "current")
             mode = mode_param if mode_param in ("historical", "current", "forecast") else "current"
@@ -449,6 +458,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                         district_forecasts=matching_run.get("districtForecasts", []),
                         forecast_id=matching_run.get("id"),
                         forecast_label=matching_run.get("label"),
+                        include_geometry=not compact,
                     )
                 )
 
@@ -466,6 +476,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                     active_index=active_index,
                     period=active_period,
                     is_forecast=False,
+                    include_geometry=not compact,
                 )
                 if custom_boundary
                 else []
@@ -577,12 +588,13 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                 year = 2026
             idx_raw = query.get("index", "lst").lower()
             index = idx_raw if idx_raw in VALID_INDICES else "lst"
+            compact = query.get("compact", "").lower() in ("1", "true")
             if year < 2013 or year > 2035:
                 return self._send_json(
                     {"error": "INVALID_YEAR", "message": "Năm không hợp lệ."}, status=400
                 )
             try:
-                result = gee_cache.get_or_fetch_layer(year, index)
+                result = gee_cache.get_or_fetch_layer(year, index, include_geometry=not compact)
                 return self._send_json(result)
             except Exception as exc:
                 return self._send_json(
@@ -682,6 +694,21 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             return self._send_json({"ready": len(runs) > 0, "runs": runs})
 
         if path == "/api/boundary":
+            sig = get_boundary_signature()
+            if sig:
+                inm = (self.headers.get("If-None-Match") or "").strip()
+                inm_clean = inm.removeprefix("W/").replace("-gzip", "")
+                if inm == sig or inm_clean == sig:
+                    self.send_response(304)
+                    self.send_header("ETag", sig)
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                return self._send_json(
+                    {"boundary": read_custom_boundary()},
+                    extra_headers={"Cache-Control": "no-cache", "ETag": sig},
+                )
             return self._send_json({"boundary": read_custom_boundary()})
 
         if path == "/api/app-config":
@@ -791,11 +818,25 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             ctype, _ = mimetypes.guess_type(str(target_file))
             if not ctype:
                 ctype = "application/octet-stream"
-            return self._send_bytes(target_file.read_bytes(), ctype)
+            if rel_path.startswith("assets/"):
+                cache_hdr = "public, max-age=31536000, immutable"
+            elif rel_path == "index.html":
+                cache_hdr = "no-cache"
+            else:
+                cache_hdr = "public, max-age=3600"
+            return self._send_bytes(
+                target_file.read_bytes(),
+                ctype,
+                extra_headers={"Cache-Control": cache_hdr},
+            )
 
         index_file = DIST_DIR / "index.html"
         if index_file.exists():
-            return self._send_bytes(index_file.read_bytes(), "text/html; charset=utf-8")
+            return self._send_bytes(
+                index_file.read_bytes(),
+                "text/html; charset=utf-8",
+                extra_headers={"Cache-Control": "no-cache"},
+            )
 
         return self._send_bytes(
             b"Frontend bundle not built. Run: npm run build",
@@ -1059,6 +1100,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             district_forecasts = body.get("districtForecasts")
             if not isinstance(district_forecasts, list):
                 return self._send_json({"error": "INVALID_FORECAST_LIST"}, status=400)
+            compact = query.get("compact", "").lower() in ("1", "true") or bool(body.get("compact"))
             return self._send_json(
                 _build_forecast_geojson(
                     meta=store.get_metadata(),
@@ -1070,6 +1112,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                     district_forecasts=district_forecasts,
                     forecast_id=body.get("id"),
                     forecast_label=body.get("label"),
+                    include_geometry=not compact,
                 )
             )
 

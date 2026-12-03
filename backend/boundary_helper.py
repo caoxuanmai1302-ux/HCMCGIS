@@ -90,6 +90,16 @@ def _get_boundary_entry() -> tuple[Optional[dict], Optional[list[dict]]]:
         return None, None
 
 
+def get_boundary_signature() -> Optional[str]:
+    if not BOUNDARY_PATH.exists():
+        return None
+    try:
+        st = BOUNDARY_PATH.stat()
+        return f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+    except OSError:
+        return None
+
+
 def read_custom_boundary() -> Optional[dict]:
     boundary, _ = _get_boundary_entry()
     return boundary
@@ -229,6 +239,7 @@ def build_spatial_features_from_boundary(
     forecast_target_key: Optional[str] = None,
     forecast_by_id: Optional[dict[str, dict]] = None,
     forecast_by_name: Optional[dict[str, dict]] = None,
+    include_geometry: bool = True,
 ) -> list[dict]:
     units = extract_boundary_units(boundary)
 
@@ -320,8 +331,58 @@ def build_spatial_features_from_boundary(
             {
                 "type": "Feature",
                 "properties": props,
-                "geometry": f["geometry"],
+                "geometry": f["geometry"] if include_geometry else None,
             }
         )
 
     return output
+
+
+def strip_geometry_from_geojson(geojson: dict) -> dict:
+    features = geojson.get("features") or []
+    return {
+        **geojson,
+        "features": [
+            {
+                "type": f.get("type", "Feature"),
+                "properties": f.get("properties") or {},
+                "geometry": None,
+            }
+            for f in features
+        ],
+    }
+
+
+def hydrate_geometry_into_geojson(geojson: dict, boundary: Optional[dict]) -> dict:
+    if not boundary:
+        return geojson
+    features = geojson.get("features") or []
+    if not features or all(f.get("geometry") is not None for f in features):
+        return geojson
+
+    units = extract_boundary_units(boundary)
+    boundary_features = boundary.get("geojson", {}).get("features", [])
+    geom_by_id = {u["id"]: u["feature"].get("geometry") for u in units}
+    geom_by_name: dict[str, Any] = {}
+    for u in units:
+        geom = u["feature"].get("geometry")
+        geom_by_name.setdefault(u["name"].lower(), geom)
+        geom_by_name.setdefault(u["rawName"].lower(), geom)
+
+    same_len = len(features) == len(boundary_features)
+    hydrated: list[dict] = []
+    for idx, f in enumerate(features):
+        if f.get("geometry") is not None:
+            hydrated.append(f)
+            continue
+        props = f.get("properties") or {}
+        did = props.get("districtId")
+        dname = str(props.get("districtName") or "").strip().lower()
+        geom = (
+            (geom_by_id.get(did) if did else None)
+            or (boundary_features[idx].get("geometry") if same_len else None)
+            or (geom_by_name.get(dname) if dname else None)
+        )
+        hydrated.append({**f, "geometry": geom})
+
+    return {**geojson, "features": hydrated}

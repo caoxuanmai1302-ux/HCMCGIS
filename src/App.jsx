@@ -1,4 +1,3 @@
-import { Chart as ChartJS } from 'chart.js';
 import {
   BarChart3,
   BookOpen,
@@ -13,12 +12,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnalyticsPage } from './pages/AnalyticsPage';
-import { DataManagementPage } from './pages/DataManagementPage';
-import { ForecastPage } from './pages/ForecastPage';
-import { MethodologyPage } from './pages/MethodologyPage';
-import { OverviewPage } from './pages/OverviewPage';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WebGisMapPage } from './pages/WebGisMapPage';
 import {
   clearBoundaryFromDb,
@@ -26,6 +20,23 @@ import {
   loadBoundaryFromDb,
   saveBoundaryToDb,
 } from './services/rasterStore';
+import { hydrateBoundaryGeoJson } from './shared/hydrateGeoJson';
+
+const AnalyticsPage = lazy(() =>
+  import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
+);
+const DataManagementPage = lazy(() =>
+  import('./pages/DataManagementPage').then((m) => ({ default: m.DataManagementPage }))
+);
+const ForecastPage = lazy(() =>
+  import('./pages/ForecastPage').then((m) => ({ default: m.ForecastPage }))
+);
+const MethodologyPage = lazy(() =>
+  import('./pages/MethodologyPage').then((m) => ({ default: m.MethodologyPage }))
+);
+const OverviewPage = lazy(() =>
+  import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage }))
+);
 
 const NAV_ITEMS = [
   { id: 'map', label: 'Bản đồ giám sát', icon: MapIcon },
@@ -51,14 +62,14 @@ export default function App() {
   const [layersLoaded, setLayersLoaded] = useState(false);
 
   const [overviewLayer, setOverviewLayer] = useState('lst');
-  const [overviewGeoJson, setOverviewGeoJson] = useState(null);
+  const [rawOverviewGeoJson, setRawOverviewGeoJson] = useState(null);
 
   const [mapIndex, setMapIndex] = useState('lst');
   const [selectedYear, setSelectedYear] = useState(2026);
   const [mapMode, setMapMode] = useState('historical');
   const [mapForecastModel, setMapForecastModel] = useState('LSTM');
   const [selectedForecastId, setSelectedForecastId] = useState(null);
-  const [mapGeoJson, setMapGeoJson] = useState(null);
+  const [rawMapGeoJson, setRawMapGeoJson] = useState(null);
   const [mapForecastError, setMapForecastError] = useState(null);
 
   const [mapLayerMeta, setMapLayerMeta] = useState(null);
@@ -87,16 +98,22 @@ export default function App() {
   useEffect(() => {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
-    ChartJS.defaults.color = isDark ? '#cbd5e1' : '#475569';
-    ChartJS.defaults.borderColor = isDark
-      ? 'rgba(148, 163, 184, 0.18)'
-      : 'rgba(148, 163, 184, 0.25)';
     try {
       localStorage.setItem('hcmc_gis_theme', theme);
     } catch {
       // ignore storage errors
     }
-  }, [theme]);
+    if (activeTab !== 'map' || showMapChartModal) {
+      import('chart.js')
+        .then(({ Chart }) => {
+          Chart.defaults.color = isDark ? '#cbd5e1' : '#475569';
+          Chart.defaults.borderColor = isDark
+            ? 'rgba(148, 163, 184, 0.18)'
+            : 'rgba(148, 163, 184, 0.25)';
+        })
+        .catch(() => {});
+    }
+  }, [theme, activeTab, showMapChartModal]);
 
   useEffect(() => {
     try {
@@ -271,10 +288,10 @@ export default function App() {
     if (activeTab !== 'overview' && activeTab !== 'data') {
       return;
     }
-    fetch(`/api/spatial?index=${overviewLayer}&mode=current`)
+    fetch(`/api/spatial?index=${overviewLayer}&mode=current&compact=1`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setOverviewGeoJson(data))
-      .catch(() => setOverviewGeoJson(null));
+      .then((data) => setRawOverviewGeoJson(data))
+      .catch(() => setRawOverviewGeoJson(null));
   }, [activeTab, overviewLayer, spatialRevision]);
 
   const fetchActiveMapLayer = useCallback(async () => {
@@ -295,6 +312,7 @@ export default function App() {
         index: mapIndex,
         mode: 'forecast',
         model: mapForecastModel,
+        compact: '1',
       });
       if (selectedForecastId) {
         params.set('forecastId', selectedForecastId);
@@ -304,14 +322,14 @@ export default function App() {
         if (!r.ok) {
           const errJson = await r.json().catch(() => ({}));
           setMapForecastError(errJson.message || 'Chưa có dữ liệu dự báo cho chỉ số này.');
-          setMapGeoJson(null);
+          setRawMapGeoJson(null);
           return;
         }
         setMapForecastError(null);
-        setMapGeoJson(await r.json());
+        setRawMapGeoJson(await r.json());
       } catch {
         lastLayerFetchKeyRef.current = '';
-        setMapGeoJson(null);
+        setRawMapGeoJson(null);
       }
       return;
     }
@@ -319,12 +337,12 @@ export default function App() {
     setMapForecastError(null);
     try {
       const res = await fetch(
-        `/api/map-layer?year=${selectedYear}&index=${mapIndex}`
+        `/api/map-layer?year=${selectedYear}&index=${mapIndex}&compact=1`
       );
       if (res.ok) {
         const payload = await res.json();
         setMapLayerMeta(payload);
-        setMapGeoJson(payload.geojson);
+        setRawMapGeoJson(payload.geojson);
         await loadCacheStatus();
       } else {
         lastLayerFetchKeyRef.current = '';
@@ -357,6 +375,16 @@ export default function App() {
     rasters
       .filter((r) => r.indexKey === overviewLayer)
       .sort((a, b) => b.year - a.year)[0] ?? null;
+
+  const overviewGeoJson = useMemo(
+    () => hydrateBoundaryGeoJson(rawOverviewGeoJson, customBoundary),
+    [rawOverviewGeoJson, customBoundary]
+  );
+
+  const mapGeoJson = useMemo(
+    () => hydrateBoundaryGeoJson(rawMapGeoJson, customBoundary),
+    [rawMapGeoJson, customBoundary]
+  );
 
   return (
     <div className="min-h-screen bg-white text-slate-900 flex">
@@ -603,101 +631,111 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'overview' && (
-            <OverviewPage
-              overview={overview}
-              overviewGeoJson={overviewGeoJson}
-              activeOverviewLayer={overviewLayer}
-              onChangeOverviewLayer={setOverviewLayer}
-              onNavigate={(tab) => setActiveTab(tab)}
-              customBoundary={customBoundary}
-              activeRaster={overviewActiveRaster}
-            />
+          {activeTab !== 'map' && (
+            <Suspense
+              fallback={
+                <div className="py-16 text-center text-sm text-slate-500">
+                  Đang nạp trang...
+                </div>
+              }
+            >
+              {activeTab === 'overview' && (
+                <OverviewPage
+                  overview={overview}
+                  overviewGeoJson={overviewGeoJson}
+                  activeOverviewLayer={overviewLayer}
+                  onChangeOverviewLayer={setOverviewLayer}
+                  onNavigate={(tab) => setActiveTab(tab)}
+                  customBoundary={customBoundary}
+                  activeRaster={overviewActiveRaster}
+                />
+              )}
+
+              {activeTab === 'analytics' && <AnalyticsPage districts={districts} theme={theme} />}
+
+              {activeTab === 'forecast' && (
+                <ForecastPage
+                  records={allRecords}
+                  sourceMode={datasetMeta?.sourceMode ?? 'empty'}
+                  savedRuns={savedForecasts}
+                  theme={theme}
+                  onSavedRun={(run, allRuns) => {
+                    if (Array.isArray(allRuns)) {
+                      setSavedForecasts(allRuns);
+                    } else {
+                      setSavedForecasts((prev) => [
+                        run,
+                        ...prev.filter((r) => r.id !== run.id),
+                      ]);
+                    }
+                    setSelectedForecastId(run.id);
+                  }}
+                  onDeleteRun={(runId, allRuns) => {
+                    if (Array.isArray(allRuns)) {
+                      setSavedForecasts(allRuns);
+                    } else {
+                      setSavedForecasts((prev) => prev.filter((r) => r.id !== runId));
+                    }
+                    if (selectedForecastId === runId) {
+                      setSelectedForecastId(null);
+                    }
+                  }}
+                  onOpenOnMap={(run) => {
+                    setMapIndex(run.targetIndex);
+                    setSelectedForecastId(run.id);
+                    setMapMode('forecast');
+                    setActiveTab('map');
+                  }}
+                  customBoundary={customBoundary}
+                />
+              )}
+
+              {!isViewerOnly && activeTab === 'data' && (
+                <DataManagementPage
+                  metadata={datasetMeta}
+                  previewRecords={allRecords.slice(0, 15)}
+                  forecasts={savedForecasts}
+                  rasters={rasters}
+                  cacheEntries={cacheEntries}
+                  customBoundary={customBoundary}
+                  boundaryLoaded={boundaryLoaded}
+                  districtFeatures={mapGeoJson?.features ?? overviewGeoJson?.features ?? []}
+                  appConfig={appConfig}
+                  onUpdateAppConfig={async (nextCfg) => {
+                    const res = await fetch('/api/app-config', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(nextCfg),
+                    });
+                    if (res.ok) {
+                      const saved = await res.json();
+                      setAppConfig(saved);
+                      if (saved.hideDataManagement) setActiveTab('map');
+                    }
+                  }}
+                  onRastersChanged={(nextRasters, focusYear, focusIndex) => {
+                    setRasters(nextRasters);
+                    if (focusIndex) setMapIndex(focusIndex);
+                    if (focusYear) {
+                      setMapMode('historical');
+                      setSelectedYear(focusYear);
+                      setActiveTab('map');
+                    }
+                    setSpatialRevision((r) => r + 1);
+                    loadCacheStatus();
+                  }}
+                  onSaveBoundary={handleSaveBoundary}
+                  onClearBoundary={handleClearBoundary}
+                  onDatasetUpdated={async () => {
+                    setSpatialRevision((r) => r + 1);
+                    await loadCoreData();
+                  }}
+                />
+              )}
+
+              {activeTab === 'methodology' && <MethodologyPage />}
+            </Suspense>
           )}
-
-          {activeTab === 'analytics' && <AnalyticsPage districts={districts} theme={theme} />}
-
-          {activeTab === 'forecast' && (
-            <ForecastPage
-              records={allRecords}
-              sourceMode={datasetMeta?.sourceMode ?? 'empty'}
-              savedRuns={savedForecasts}
-              theme={theme}
-              onSavedRun={(run, allRuns) => {
-                if (Array.isArray(allRuns)) {
-                  setSavedForecasts(allRuns);
-                } else {
-                  setSavedForecasts((prev) => [
-                    run,
-                    ...prev.filter((r) => r.id !== run.id),
-                  ]);
-                }
-                setSelectedForecastId(run.id);
-              }}
-              onDeleteRun={(runId, allRuns) => {
-                if (Array.isArray(allRuns)) {
-                  setSavedForecasts(allRuns);
-                } else {
-                  setSavedForecasts((prev) => prev.filter((r) => r.id !== runId));
-                }
-                if (selectedForecastId === runId) {
-                  setSelectedForecastId(null);
-                }
-              }}
-              onOpenOnMap={(run) => {
-                setMapIndex(run.targetIndex);
-                setSelectedForecastId(run.id);
-                setMapMode('forecast');
-                setActiveTab('map');
-              }}
-              customBoundary={customBoundary}
-            />
-          )}
-
-          {!isViewerOnly && activeTab === 'data' && (
-            <DataManagementPage
-              metadata={datasetMeta}
-              previewRecords={allRecords.slice(0, 15)}
-              forecasts={savedForecasts}
-              rasters={rasters}
-              cacheEntries={cacheEntries}
-              customBoundary={customBoundary}
-              boundaryLoaded={boundaryLoaded}
-              districtFeatures={mapGeoJson?.features ?? overviewGeoJson?.features ?? []}
-              appConfig={appConfig}
-              onUpdateAppConfig={async (nextCfg) => {
-                const res = await fetch('/api/app-config', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(nextCfg),
-                });
-                if (res.ok) {
-                  const saved = await res.json();
-                  setAppConfig(saved);
-                  if (saved.hideDataManagement) setActiveTab('map');
-                }
-              }}
-              onRastersChanged={(nextRasters, focusYear, focusIndex) => {
-                setRasters(nextRasters);
-                if (focusIndex) setMapIndex(focusIndex);
-                if (focusYear) {
-                  setMapMode('historical');
-                  setSelectedYear(focusYear);
-                  setActiveTab('map');
-                }
-                setSpatialRevision((r) => r + 1);
-                loadCacheStatus();
-              }}
-              onSaveBoundary={handleSaveBoundary}
-              onClearBoundary={handleClearBoundary}
-              onDatasetUpdated={async () => {
-                setSpatialRevision((r) => r + 1);
-                await loadCoreData();
-              }}
-            />
-          )}
-
-          {activeTab === 'methodology' && <MethodologyPage />}
         </main>
       </div>
     </div>

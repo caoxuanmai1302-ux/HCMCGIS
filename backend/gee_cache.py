@@ -5,7 +5,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from .boundary_helper import build_spatial_features_from_boundary, read_custom_boundary
+from .boundary_helper import (
+    build_spatial_features_from_boundary,
+    hydrate_geometry_into_geojson,
+    read_custom_boundary,
+    strip_geometry_from_geojson,
+)
 from .gee_client import get_gee_config_status, query_gee_landsat_metadata
 from .indices import classify_index_value
 from .store import store
@@ -193,6 +198,7 @@ class GeeCacheManager:
                 active_index=index,
                 period=str(year),
                 is_forecast=False,
+                include_geometry=False,
             )
             features = []
             for feat in raw_features:
@@ -241,7 +247,7 @@ class GeeCacheManager:
         self._save_manifest()
         return meta
 
-    def get_or_fetch_layer(self, year: int, index: str) -> dict:
+    def get_or_fetch_layer(self, year: int, index: str, include_geometry: bool = True) -> dict:
         key = _make_cache_key(year, index)
         file_path = _resolve_layer_file_path(year, index)
 
@@ -275,8 +281,13 @@ class GeeCacheManager:
                         active_index=index,
                         period=str(year),
                         is_forecast=False,
+                        include_geometry=include_geometry,
                     ),
                 }
+            elif not include_geometry:
+                response_geojson = strip_geometry_from_geojson(response_geojson)
+            else:
+                response_geojson = hydrate_geometry_into_geojson(response_geojson, custom_boundary)
 
             return {
                 "source": cached["meta"]["source"],
@@ -315,6 +326,7 @@ class GeeCacheManager:
                 active_index=index,
                 period=str(year),
                 is_forecast=False,
+                include_geometry=include_geometry,
             )
             if custom_boundary
             else []

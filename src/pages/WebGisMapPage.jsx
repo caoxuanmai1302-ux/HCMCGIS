@@ -11,9 +11,13 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HcmcLeafletMap } from '../components/HcmcLeafletMap';
-import { MapYearChartModal } from '../components/MapYearChartModal';
+import { hydrateBoundaryGeoJson } from '../shared/hydrateGeoJson';
+
+const MapYearChartModal = lazy(() =>
+  import('../components/MapYearChartModal').then((m) => ({ default: m.MapYearChartModal }))
+);
 import {
   computeRasterStretchRange,
   parseGeoTiffFile,
@@ -25,7 +29,6 @@ import {
   uploadRawGeoTiffToFolder,
 } from '../services/geotiffFolderSync';
 import { saveRasterLayersToDb } from '../services/rasterStore';
-import { parseBoundaryArchiveFile } from '../services/shapefileProcessor';
 import { classifyIndexValue, INDEX_METADATA } from '../shared/indices';
 
 const ALL_INDICES = ['lst', 'ndvi', 'tvdi', 'vci', 'tci', 'vhi'];
@@ -118,8 +121,8 @@ export function WebGisMapPage({
   const [compareLayout, setCompareLayout] = useState('swipe');
   const [swipePercent, setSwipePercent] = useState(50);
   const swipeContainerRef = useRef(null);
-  const [compareLayerA, setCompareLayerA] = useState(null);
-  const [compareLayerB, setCompareLayerB] = useState(null);
+  const [rawCompareLayerA, setRawCompareLayerA] = useState(null);
+  const [rawCompareLayerB, setRawCompareLayerB] = useState(null);
   const [loadingCompare, setLoadingCompare] = useState(false);
   const [syncPanZoom, setSyncPanZoom] = useState(true);
   const [syncView, setSyncView] = useState(null);
@@ -144,15 +147,15 @@ export function WebGisMapPage({
     setLoadingCompare(true);
     try {
       const [resA, resB] = await Promise.all([
-        fetch(`/api/map-layer?year=${compareYearA}&index=${activeIndex}`),
-        fetch(`/api/map-layer?year=${compareYearB}&index=${activeIndex}`),
+        fetch(`/api/map-layer?year=${compareYearA}&index=${activeIndex}&compact=1`),
+        fetch(`/api/map-layer?year=${compareYearB}&index=${activeIndex}&compact=1`),
       ]);
       const [jsonA, jsonB] = await Promise.all([
         resA.ok ? resA.json() : null,
         resB.ok ? resB.json() : null,
       ]);
-      setCompareLayerA(jsonA);
-      setCompareLayerB(jsonB);
+      setRawCompareLayerA(jsonA);
+      setRawCompareLayerB(jsonB);
       await onCacheUpdated();
     } catch {
       // Ignore network errors
@@ -160,6 +163,22 @@ export function WebGisMapPage({
       setLoadingCompare(false);
     }
   }, [viewMode, compareYearA, compareYearB, activeIndex, onCacheUpdated]);
+
+  const compareLayerA = useMemo(() => {
+    if (!rawCompareLayerA) return null;
+    return {
+      ...rawCompareLayerA,
+      geojson: hydrateBoundaryGeoJson(rawCompareLayerA.geojson, customBoundary),
+    };
+  }, [rawCompareLayerA, customBoundary]);
+
+  const compareLayerB = useMemo(() => {
+    if (!rawCompareLayerB) return null;
+    return {
+      ...rawCompareLayerB,
+      geojson: hydrateBoundaryGeoJson(rawCompareLayerB.geojson, customBoundary),
+    };
+  }, [rawCompareLayerB, customBoundary]);
 
   useEffect(() => {
     fetchCompareLayers();
@@ -367,11 +386,13 @@ export function WebGisMapPage({
       );
       const tifFiles = files.filter((f) => /\.(tif|tiff)$/i.test(f.name));
 
-      for (const bf of boundaryFiles) {
-        if (!onSaveBoundary) continue;
-        const parsed = await parseBoundaryArchiveFile(bf);
-        await onSaveBoundary(parsed);
-        setShowBoundary(true);
+      if (boundaryFiles.length > 0 && onSaveBoundary) {
+        const { parseBoundaryArchiveFile } = await import('../services/shapefileProcessor');
+        for (const bf of boundaryFiles) {
+          const parsed = await parseBoundaryArchiveFile(bf);
+          await onSaveBoundary(parsed);
+          setShowBoundary(true);
+        }
       }
 
       if (tifFiles.length > 0 && onRastersUpdated) {
@@ -1448,21 +1469,25 @@ export function WebGisMapPage({
           </div>
         </div>
       )}
-      <MapYearChartModal
-        isOpen={showYearChart}
-        onClose={() => onCloseYearChart && onCloseYearChart()}
-        viewMode={viewMode}
-        selectedYear={selectedYear}
-        compareYearA={compareYearA}
-        compareYearB={compareYearB}
-        compareRows={compareRows}
-        activeIndex={activeIndex}
-        onChangeIndex={onChangeIndex}
-        geojson={geojson}
-        activeRaster={activeRaster}
-        records={records}
-        forecastModel={forecastModel}
-      />
+      {showYearChart && (
+        <Suspense fallback={null}>
+          <MapYearChartModal
+            isOpen={showYearChart}
+            onClose={() => onCloseYearChart && onCloseYearChart()}
+            viewMode={viewMode}
+            selectedYear={selectedYear}
+            compareYearA={compareYearA}
+            compareYearB={compareYearB}
+            compareRows={compareRows}
+            activeIndex={activeIndex}
+            onChangeIndex={onChangeIndex}
+            geojson={geojson}
+            activeRaster={activeRaster}
+            records={records}
+            forecastModel={forecastModel}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

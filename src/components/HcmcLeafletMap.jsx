@@ -60,6 +60,7 @@ function extractBoundaryRings(features) {
   };
 
   for (const feat of features) {
+    if (!feat?.geometry) continue;
     if (feat.geometry.type === 'Polygon') {
       pushPolygon(feat.geometry.coordinates);
     } else if (feat.geometry.type === 'MultiPolygon') {
@@ -90,12 +91,13 @@ function pointInBoundaryRings(lng, lat, rings) {
 }
 
 function getFeatureOuterRings(geometry) {
+  if (!geometry) return [];
   if (geometry.type === 'MultiPolygon') {
     return geometry.coordinates
       .map((poly) => poly[0])
       .filter((r) => Array.isArray(r) && r.length > 0);
   }
-  return geometry.coordinates[0] && geometry.coordinates[0].length > 0
+  return geometry.coordinates?.[0] && geometry.coordinates[0].length > 0
     ? [geometry.coordinates[0]]
     : [];
 }
@@ -117,6 +119,8 @@ function renderGeoJsonGeeRaster(geojson, activeIndex, customBoundary, visRange) 
     .filter((s) => Number.isFinite(s.val));
 
   if (samples.length === 0) return null;
+  const customMaskCheck = Boolean(customBoundary && customBoundary.geojson.features.length > 0);
+  if (!customMaskCheck && !samples.some((s) => s.rings.length > 0)) return null;
 
   let stretchLo = visRange?.min;
   let stretchHi = visRange?.max;
@@ -660,6 +664,8 @@ export function HcmcLeafletMap({
         : activeGeoJson;
 
     if (!activeCollection) return;
+    const featuresWithGeom = (activeCollection.features || []).filter((f) => Boolean(f?.geometry));
+    if (featuresWithGeom.length === 0) return;
 
     const meta = INDEX_METADATA[activeIndex];
     const hasRasterOverlay = Boolean(
@@ -687,7 +693,11 @@ export function HcmcLeafletMap({
       }
     }
 
-    const layer = L.geoJSON(activeCollection, {
+    const layer = L.geoJSON(
+      featuresWithGeom.length === activeCollection.features.length
+        ? activeCollection
+        : { ...activeCollection, features: featuresWithGeom },
+      {
       style: (feature) => {
         if (useVectorChoropleth && feature?.properties) {
           const rawVal = Number(feature.properties[activeIndex]);

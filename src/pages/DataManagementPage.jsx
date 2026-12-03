@@ -17,6 +17,7 @@ export function DataManagementPage({
   rasters,
   cacheEntries,
   customBoundary,
+  boundaryLoaded = true,
   districtFeatures,
   onRastersChanged,
   onSaveBoundary,
@@ -81,7 +82,7 @@ export function DataManagementPage({
       for (const entry of serverTifEntries) {
         const key = `${entry.year}_${entry.index}`;
         if (mergedMap.has(key)) continue;
-        const res = await fetch(`/api/map-layer?year=${entry.year}&index=${entry.index}`);
+        const res = await fetch(`/api/map-layer?year=${entry.year}&index=${entry.index}&compact=1`);
         if (!res.ok) continue;
         const json = await res.json();
         const g = json.rasterGrid;
@@ -403,7 +404,9 @@ export function DataManagementPage({
             <div className="text-xs font-mono text-slate-800">
               {customBoundary
                 ? `${customBoundary.fileName} (${customBoundary.featureCount} đơn vị hành chính)`
-                : 'Chưa nạp file ranh giới .ZIP — hãy chọn file ranh giới để trích xuất dữ liệu'}
+                : boundaryLoaded
+                ? 'Chưa nạp file ranh giới .ZIP — hãy chọn file ranh giới để trích xuất dữ liệu'
+                : 'Đang nạp ranh giới...'}
             </div>
           </div>
 

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import { HcmcLeafletMap } from '../components/HcmcLeafletMap';
 import { runLstmGruTrainingPipeline } from '../services/deepLearning';
+import { hydrateBoundaryGeoJson } from '../shared/hydrateGeoJson';
 import { INDEX_METADATA } from '../shared/indices';
 
 function formatSavedTime(isoStr) {
@@ -149,7 +150,7 @@ export function ForecastPage({
   const [progressText, setProgressText] = useState('');
   const [errorMsg, setErrorMsg] = useState(null);
   const [saveMessage, setSaveMessage] = useState(null);
-  const [forecastGeoJson, setForecastGeoJson] = useState(null);
+  const [rawForecastGeoJson, setRawForecastGeoJson] = useState(null);
 
   const [draftRun, setDraftRun] = useState(null);
   const [selectedRunId, setSelectedRunId] = useState(null);
@@ -182,13 +183,13 @@ export function ForecastPage({
 
   useEffect(() => {
     if (!activeRun) {
-      setForecastGeoJson(null);
+      setRawForecastGeoJson(null);
       return;
     }
 
     let cancelled = false;
     if (isDraftActive) {
-      fetch('/api/spatial/forecast-preview', {
+      fetch('/api/spatial/forecast-preview?compact=1', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -197,14 +198,15 @@ export function ForecastPage({
           targetIndex: activeRun.targetIndex,
           model: mapModel,
           districtForecasts: activeRun.districtForecasts,
+          compact: true,
         }),
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (!cancelled) setForecastGeoJson(data);
+          if (!cancelled) setRawForecastGeoJson(data);
         })
         .catch(() => {
-          if (!cancelled) setForecastGeoJson(null);
+          if (!cancelled) setRawForecastGeoJson(null);
         });
     } else {
       const params = new URLSearchParams({
@@ -212,14 +214,15 @@ export function ForecastPage({
         mode: 'forecast',
         model: mapModel,
         forecastId: activeRun.id,
+        compact: '1',
       });
       fetch(`/api/spatial?${params}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (!cancelled) setForecastGeoJson(data);
+          if (!cancelled) setRawForecastGeoJson(data);
         })
         .catch(() => {
-          if (!cancelled) setForecastGeoJson(null);
+          if (!cancelled) setRawForecastGeoJson(null);
         });
     }
 
@@ -227,6 +230,11 @@ export function ForecastPage({
       cancelled = true;
     };
   }, [activeRun, isDraftActive, mapModel, customBoundary?.uploadedAt]);
+
+  const forecastGeoJson = useMemo(
+    () => hydrateBoundaryGeoJson(rawForecastGeoJson, customBoundary),
+    [rawForecastGeoJson, customBoundary]
+  );
 
   async function handleTrain() {
     setErrorMsg(null);
