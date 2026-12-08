@@ -1,6 +1,7 @@
 import { FolderOpen, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  downsampleRasterForServerCache,
   syncGeoTiffFolderFiles,
   uploadRawGeoTiffToFolder,
 } from '../services/geotiffFolderSync';
@@ -17,39 +18,6 @@ import {
 import { INDEX_METADATA } from '../shared/indices';
 
 const ALL_INDEX_KEYS = ['lst', 'ndvi', 'tvdi', 'vci', 'tci', 'vhi'];
-
-function downsampleForServerCache(layer) {
-  const maxPixels = 220000;
-  const totalPixels = Math.max(1, layer.width * layer.height);
-  const scale = totalPixels > maxPixels ? Math.sqrt(maxPixels / totalPixels) : 1;
-  const w = Math.max(1, Math.round(layer.width * scale));
-  const h = Math.max(1, Math.round(layer.height * scale));
-  const out = new Array(w * h);
-
-  for (let r = 0; r < h; r++) {
-    const srcR = Math.min(layer.height - 1, Math.floor((r / h) * layer.height));
-    for (let c = 0; c < w; c++) {
-      const srcC = Math.min(layer.width - 1, Math.floor((c / w) * layer.width));
-      const v = layer.data[srcR * layer.width + srcC];
-      out[r * w + c] = Number.isFinite(v) ? Number(v.toFixed(4)) : NaN;
-    }
-  }
-
-  return {
-    fileName: layer.fileName,
-    year: layer.year,
-    indexKey: layer.indexKey,
-    width: w,
-    height: h,
-    epsg: layer.epsg,
-    wgs84Bounds: layer.wgs84Bounds,
-    nativeBbox: layer.nativeBbox,
-    minVal: layer.minVal,
-    maxVal: layer.maxVal,
-    meanVal: layer.meanVal,
-    data: out,
-  };
-}
 
 export function GeoTiffUploadPanel({
   existingRasters,
@@ -193,17 +161,14 @@ export function GeoTiffUploadPanel({
           });
         }
 
-        const compactGrid = downsampleForServerCache(nl);
+        const compactGrid = downsampleRasterForServerCache(nl);
         await fetch('/api/cache/ingest-tif', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             year: nl.year,
             index: nl.indexKey,
-            rasterGrid: {
-              ...compactGrid,
-              data: compactGrid.data.map((v) => (Number.isFinite(v) ? v : null)),
-            },
+            rasterGrid: compactGrid,
             districtValues,
           }),
         });
@@ -258,13 +223,15 @@ export function GeoTiffUploadPanel({
         }
 
         if (rows.length > 0) {
+          const allYearsSandholt =
+            sandholtYears.length > 0 && years.every((y) => sandholtYears.includes(y));
           const res = await fetch('/api/datasets/upload', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              datasetName: `Dữ liệu GeoTIFF GEE TP.HCM (${years[0]}–${years[years.length - 1]})`,
-              satellite: 'GeoTIFF Landsat GEE (.tif)',
-              tvdiSource: sandholtYears.length > 0 ? 'sandholt_pixel' : 'raster_band',
+              datasetName: `Dữ liệu GeoTIFF TP.HCM (${years[0]}–${years[years.length - 1]})`,
+              satellite: 'GeoTIFF Landsat (.tif)',
+              tvdiSource: allYearsSandholt ? 'sandholt_pixel' : 'raster_band',
               rows,
             }),
           });

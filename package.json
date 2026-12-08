@@ -1,5 +1,5 @@
 {
-  "name": "hcmc-gis",
+  "name": "HCMC-GIS",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "python3 -m py_compile server.py backend/__init__.py backend/indices.py backend/boundary_helper.py backend/store.py backend/gee_client.py backend/gee_cache.py"
+    "lint": "python3 -m py_compile server.py backend/__init__.py backend/indices.py backend/boundary_helper.py backend/store.py backend/gee_cache.py"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.4.21",
-    "esbuild": "0.28.0",
+    "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3"
   }
 }

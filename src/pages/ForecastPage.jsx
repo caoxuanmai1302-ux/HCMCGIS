@@ -698,7 +698,12 @@ export function ForecastPage({
                   Bảng so sánh hiệu quả mô hình LSTM và GRU ({activeMeta.code})
                 </h2>
                 <p className="text-xs text-slate-500 font-mono">
-                  Điểm chia tập Test: {activeRun.splitPeriod} · Lookback = {activeRun.lookbackWindow} · Epochs = {activeRun.epochs} · Nguồn: Dữ liệu GEE (.TIF / CSV)
+                  Điểm chia tập Test: {activeRun.splitPeriod} · Lookback = {activeRun.lookbackWindow} · Epochs = {activeRun.epochs} · Nguồn:{' '}
+                  {activeRun.sourceMode === 'historical'
+                    ? 'Dữ liệu lịch sử'
+                    : activeRun.sourceMode === 'uploaded'
+                    ? 'Dữ liệu tải lên'
+                    : 'Dữ liệu cục bộ (.TIF / CSV)'}
                 </p>
               </div>
 

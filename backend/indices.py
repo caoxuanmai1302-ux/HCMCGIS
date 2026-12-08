@@ -1,6 +1,7 @@
 import math
 import re
 import unicodedata
+from typing import Optional
 
 
 def slugify_unit_name(name: str) -> str:
@@ -30,7 +31,13 @@ def make_unit_id(name: str) -> str:
     return f"unit-{slug}-{h}"
 
 
+def _is_finite_num(val) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(float(val))
+
+
 def classify_index_value(key: str, value: float) -> str:
+    if not _is_finite_num(value):
+        return "Chưa có dữ liệu"
     if key == "lst":
         if value < 27:
             return "Mát (< 27°C)"
@@ -128,20 +135,37 @@ def fit_linear_regression(xs: list[float], ys: list[float]) -> dict:
     }
 
 
-def fit_tvdi_edges(points: list[dict]) -> dict:
-    land_points = [p for p in points if 0.05 <= p["ndvi"] <= 0.85]
-    active_points = land_points if len(land_points) >= 6 else points
+def fit_tvdi_edges(points: list[dict], basis: str = "zonal_unit_means") -> dict:
+    valid_points = [
+        {"ndvi": float(p["ndvi"]), "lst": float(p["lst"])}
+        for p in points
+        if _is_finite_num(p.get("ndvi")) and _is_finite_num(p.get("lst"))
+    ]
+    land_points = [p for p in valid_points if 0.05 <= p["ndvi"] <= 0.85]
+    active_points = land_points if len(land_points) >= 6 else valid_points
 
     if len(active_points) < 6:
         return {
-            "dryEdge": {"slope": -12.5, "intercept": 40.5},
-            "wetEdge": {"slope": -1.8, "intercept": 25.2},
+            "available": False,
+            "edgeBasis": basis,
+            "dryEdge": None,
+            "wetEdge": None,
+            "reason": "Cần tối thiểu 6 điểm hợp lệ (NDVI, LST) để ước lượng biên khô – biên ẩm.",
+        }
+
+    min_ndvi = min(p["ndvi"] for p in active_points)
+    max_ndvi = max(p["ndvi"] for p in active_points)
+    if max_ndvi - min_ndvi < 0.02:
+        return {
+            "available": False,
+            "edgeBasis": basis,
+            "dryEdge": None,
+            "wetEdge": None,
+            "reason": "Biên độ NDVI quá hẹp (< 0.02) để phân khoảng ước lượng biên khô – biên ẩm.",
         }
 
     bin_count = min(10, max(5, len(active_points) // 6))
-    min_ndvi = min(p["ndvi"] for p in active_points)
-    max_ndvi = max(p["ndvi"] for p in active_points)
-    step = max((max_ndvi - min_ndvi) / bin_count, 0.02)
+    step = (max_ndvi - min_ndvi) / bin_count
 
     dry_x, dry_y, wet_x, wet_y = [], [], [], []
     for b in range(bin_count):
@@ -159,13 +183,18 @@ def fit_tvdi_edges(points: list[dict]) -> dict:
 
     if len(dry_x) < 3 or len(wet_x) < 3:
         return {
-            "dryEdge": {"slope": -12.5, "intercept": 40.5},
-            "wetEdge": {"slope": -1.8, "intercept": 25.2},
+            "available": False,
+            "edgeBasis": basis,
+            "dryEdge": None,
+            "wetEdge": None,
+            "reason": "Không đủ khoảng NDVI (tối thiểu 3 khoảng) để hồi quy biên khô – biên ẩm.",
         }
 
     dry_reg = fit_linear_regression(dry_x, dry_y)
     wet_reg = fit_linear_regression(wet_x, wet_y)
     return {
+        "available": True,
+        "edgeBasis": basis,
         "dryEdge": {
             "slope": round(dry_reg["slope"], 4),
             "intercept": round(dry_reg["intercept"], 4),
@@ -174,58 +203,225 @@ def fit_tvdi_edges(points: list[dict]) -> dict:
             "slope": round(wet_reg["slope"], 4),
             "intercept": round(wet_reg["intercept"], 4),
         },
+        "reason": None,
     }
 
 
-def compute_derived_environmental_indices(
-    raw_records: list[dict], force_tvdi: bool = False
-) -> list[dict]:
+def _extract_season_key(record: dict) -> str:
+    period = str(record.get("period") or "").strip()
+    m_month = re.match(r"^\d{4}-(\d{2})$", period)
+    if m_month:
+        return f"M{int(m_month.group(1)):02d}"
+    m_quarter = re.match(r"^\d{4}-Q([1-4])$", period, re.IGNORECASE)
+    if m_quarter:
+        return f"Q{m_quarter.group(1)}"
+    month_val = record.get("month")
+    if isinstance(month_val, int) and 1 <= month_val <= 12:
+        return f"M{month_val:02d}"
+    quarter_val = record.get("quarter")
+    if isinstance(quarter_val, int) and 1 <= quarter_val <= 4:
+        return f"Q{quarter_val}"
+    return "ANNUAL"
+
+
+def compute_derived_environmental_indices_with_meta(
+    raw_records: list[dict],
+    force_tvdi: bool = False,
+    tvdi_source: str = "",
+) -> tuple[list[dict], dict]:
     if not raw_records:
-        return []
+        return [], {
+            "spatialUnit": "admin_zonal_mean",
+            "tvdi": "none",
+            "vci": "none",
+            "tci": "none",
+            "vhi": "none",
+            "edgeBasis": "none",
+            "dryEdge": None,
+            "wetEdge": None,
+        }
 
-    edges = fit_tvdi_edges([{"ndvi": r["ndvi"], "lst": r["lst"]} for r in raw_records])
-    dry_edge = edges["dryEdge"]
-    wet_edge = edges["wetEdge"]
+    n = len(raw_records)
+    provided_tvdi = sum(1 for r in raw_records if _is_finite_num(r.get("tvdi")))
+    provided_vci = sum(1 for r in raw_records if _is_finite_num(r.get("vci")))
+    provided_tci = sum(1 for r in raw_records if _is_finite_num(r.get("tci")))
+    provided_vhi = sum(1 for r in raw_records if _is_finite_num(r.get("vhi")))
 
-    extremes: dict[str, dict[str, float]] = {}
+    edges: dict = {
+        "available": False,
+        "edgeBasis": "none",
+        "dryEdge": None,
+        "wetEdge": None,
+        "reason": None,
+    }
+
+    if force_tvdi or provided_tvdi == 0:
+        edges = fit_tvdi_edges(
+            [{"ndvi": r["ndvi"], "lst": r["lst"]} for r in raw_records],
+            basis="zonal_unit_means",
+        )
+        if edges["available"]:
+            tvdi_mode = "compute_all"
+            tvdi_method = "zonal_trapezoid"
+        else:
+            tvdi_mode = "none"
+            tvdi_method = "unavailable_insufficient_data"
+    elif provided_tvdi == n:
+        tvdi_mode = "keep_all"
+        if tvdi_source == "sandholt_pixel":
+            tvdi_method = "sandholt_pixel_zonal"
+        elif tvdi_source == "raster_band":
+            tvdi_method = "raster_band_zonal"
+        else:
+            tvdi_method = "csv_provided"
+    else:
+        # Prevent mixing pre-computed TVDI rows with empirically fitted TVDI rows
+        tvdi_mode = "keep_provided_only"
+        tvdi_method = "partial_provided_unmixed"
+
+    raster_source = tvdi_source in ("sandholt_pixel", "raster_band")
+    provided_label = "raster_band_zonal" if raster_source else "csv_provided"
+
+    if provided_vci == n:
+        vci_mode, vci_method = "keep_all", provided_label
+    elif provided_vci == 0:
+        vci_mode, vci_method = "compute_all", "zonal_seasonal_minmax"
+    else:
+        vci_mode, vci_method = "keep_provided_only", "partial_provided_unmixed"
+
+    if provided_tci == n:
+        tci_mode, tci_method = "keep_all", provided_label
+    elif provided_tci == 0:
+        tci_mode, tci_method = "compute_all", "zonal_seasonal_minmax"
+    else:
+        tci_mode, tci_method = "keep_provided_only", "partial_provided_unmixed"
+
+    if provided_vhi == n:
+        vhi_mode, vhi_method = "keep_all", provided_label
+    elif provided_vhi == 0:
+        vhi_mode = "compute_all"
+        vhi_method = (
+            "zonal_seasonal_minmax"
+            if (vci_mode == "compute_all" and tci_mode == "compute_all")
+            else "derived_from_vci_tci"
+        )
+    else:
+        vhi_mode, vhi_method = "keep_provided_only", "partial_provided_unmixed"
+
+    # Compute seasonal min/max per (districtId, season_key) across years
+    seasonal_extremes: dict[tuple[str, str], dict] = {}
     for r in raw_records:
-        did = r["districtId"]
-        cur = extremes.get(did)
+        key = (r["districtId"], _extract_season_key(r))
+        ndvi_val = float(r["ndvi"])
+        lst_val = float(r["lst"])
+        cur = seasonal_extremes.get(key)
         if cur is None:
-            extremes[did] = {
-                "ndviMin": r["ndvi"],
-                "ndviMax": r["ndvi"],
-                "lstMin": r["lst"],
-                "lstMax": r["lst"],
+            seasonal_extremes[key] = {
+                "ndviMin": ndvi_val,
+                "ndviMax": ndvi_val,
+                "lstMin": lst_val,
+                "lstMax": lst_val,
+                "count": 1,
             }
         else:
-            cur["ndviMin"] = min(cur["ndviMin"], r["ndvi"])
-            cur["ndviMax"] = max(cur["ndviMax"], r["ndvi"])
-            cur["lstMin"] = min(cur["lstMin"], r["lst"])
-            cur["lstMax"] = max(cur["lstMax"], r["lst"])
+            cur["ndviMin"] = min(cur["ndviMin"], ndvi_val)
+            cur["ndviMax"] = max(cur["ndviMax"], ndvi_val)
+            cur["lstMin"] = min(cur["lstMin"], lst_val)
+            cur["lstMax"] = max(cur["lstMax"], lst_val)
+            cur["count"] += 1
+
+    dry_edge = edges.get("dryEdge")
+    wet_edge = edges.get("wetEdge")
 
     out: list[dict] = []
     for r in raw_records:
-        ext = extremes[r["districtId"]]
-        lst_max_edge = dry_edge["intercept"] + dry_edge["slope"] * r["ndvi"]
-        lst_min_edge = wet_edge["intercept"] + wet_edge["slope"] * r["ndvi"]
-        edge_span = max(lst_max_edge - lst_min_edge, 0.5)
+        lst_val = float(r["lst"])
+        ndvi_val = float(r["ndvi"])
+        s_key = (r["districtId"], _extract_season_key(r))
+        ext = seasonal_extremes[s_key]
 
-        computed_tvdi = min(1.0, max(0.0, (r["lst"] - lst_min_edge) / edge_span))
-        ndvi_span = max(ext["ndviMax"] - ext["ndviMin"], 0.02)
-        lst_span = max(ext["lstMax"] - ext["lstMin"], 0.5)
+        # TVDI
+        tvdi_out: Optional[float]
+        if tvdi_mode == "compute_all" and dry_edge is not None and wet_edge is not None:
+            lst_max_edge = dry_edge["intercept"] + dry_edge["slope"] * ndvi_val
+            lst_min_edge = wet_edge["intercept"] + wet_edge["slope"] * ndvi_val
+            edge_span = lst_max_edge - lst_min_edge
+            if edge_span >= 0.5:
+                tvdi_out = round(min(1.0, max(0.0, (lst_val - lst_min_edge) / edge_span)), 4)
+            else:
+                tvdi_out = None
+        elif tvdi_mode in ("keep_all", "keep_provided_only") and _is_finite_num(r.get("tvdi")):
+            tvdi_out = round(float(r["tvdi"]), 4)
+        else:
+            tvdi_out = None
 
-        computed_vci = min(100.0, max(0.0, 100.0 * (r["ndvi"] - ext["ndviMin"]) / ndvi_span))
-        computed_tci = min(100.0, max(0.0, 100.0 * (ext["lstMax"] - r["lst"]) / lst_span))
-        computed_vhi = 0.5 * computed_vci + 0.5 * computed_tci
+        # VCI (seasonal normalization per admin unit across >= 2 years/periods)
+        vci_out: Optional[float]
+        if vci_mode == "compute_all":
+            ndvi_span = ext["ndviMax"] - ext["ndviMin"]
+            if ext["count"] >= 2 and ndvi_span > 1e-4:
+                vci_out = round(
+                    min(100.0, max(0.0, 100.0 * (ndvi_val - ext["ndviMin"]) / ndvi_span)),
+                    2,
+                )
+            else:
+                vci_out = None
+        elif vci_mode in ("keep_all", "keep_provided_only") and _is_finite_num(r.get("vci")):
+            vci_out = round(float(r["vci"]), 2)
+        else:
+            vci_out = None
+
+        # TCI (seasonal normalization per admin unit across >= 2 years/periods)
+        tci_out: Optional[float]
+        if tci_mode == "compute_all":
+            lst_span = ext["lstMax"] - ext["lstMin"]
+            if ext["count"] >= 2 and lst_span > 0.01:
+                tci_out = round(
+                    min(100.0, max(0.0, 100.0 * (ext["lstMax"] - lst_val) / lst_span)),
+                    2,
+                )
+            else:
+                tci_out = None
+        elif tci_mode in ("keep_all", "keep_provided_only") and _is_finite_num(r.get("tci")):
+            tci_out = round(float(r["tci"]), 2)
+        else:
+            tci_out = None
+
+        # VHI
+        vhi_out: Optional[float]
+        if vhi_mode == "compute_all":
+            if vci_out is not None and tci_out is not None:
+                vhi_out = round(0.5 * vci_out + 0.5 * tci_out, 2)
+            else:
+                vhi_out = None
+        elif vhi_mode in ("keep_all", "keep_provided_only") and _is_finite_num(r.get("vhi")):
+            vhi_out = round(float(r["vhi"]), 2)
+        else:
+            vhi_out = None
 
         item = dict(r)
-        item["lst"] = round(float(r["lst"]), 2)
-        item["ndvi"] = round(float(r["ndvi"]), 4)
-        tvdi_val = computed_tvdi if (force_tvdi or r.get("tvdi") is None) else r.get("tvdi")
-        item["tvdi"] = round(float(tvdi_val), 4)
-        item["vci"] = round(float(r.get("vci") if r.get("vci") is not None else computed_vci), 2)
-        item["tci"] = round(float(r.get("tci") if r.get("tci") is not None else computed_tci), 2)
-        item["vhi"] = round(float(r.get("vhi") if r.get("vhi") is not None else computed_vhi), 2)
+        item["lst"] = round(lst_val, 2)
+        item["ndvi"] = round(ndvi_val, 4)
+        item["tvdi"] = tvdi_out
+        item["vci"] = vci_out
+        item["tci"] = tci_out
+        item["vhi"] = vhi_out
         out.append(item)
-    return out
+
+    methods_meta = {
+        "spatialUnit": "admin_zonal_mean",
+        "tvdi": tvdi_method,
+        "vci": vci_method,
+        "tci": tci_method,
+        "vhi": vhi_method,
+        "edgeBasis": (
+            "pixel_sandholt"
+            if tvdi_method == "sandholt_pixel_zonal"
+            else edges["edgeBasis"]
+            if tvdi_method == "zonal_trapezoid"
+            else "none"
+        ),
+        "dryEdge": dry_edge,
+        "wetEdge": wet_edge,
+    }
+    return out, methods_meta

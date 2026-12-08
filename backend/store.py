@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .boundary_helper import read_custom_boundary
-from .indices import compute_derived_environmental_indices, make_unit_id
+from .indices import compute_derived_environmental_indices_with_meta, make_unit_id
 
 DATA_DIR = Path(os.getcwd()) / "data"
 CSV_DIR = DATA_DIR / "csv"
@@ -164,6 +164,14 @@ def parse_csv_file_rows(csv_path: Path) -> list[dict]:
     return rows
 
 
+def _normalize_source_mode(mode: str | None) -> str:
+    if mode in ("historical", "uploaded", "forecast", "empty"):
+        return mode
+    if mode in ("gee_uploaded", "gee_live"):
+        return "historical"
+    return "empty"
+
+
 def _build_empty_dataset() -> dict:
     boundary = read_custom_boundary()
     unit_count = boundary["featureCount"] if boundary else 0
@@ -173,7 +181,7 @@ def _build_empty_dataset() -> dict:
             "name": "Chưa nạp dữ liệu thống kê (.TIF hoặc CSV)",
             "sourceMode": "empty",
             "sourceLabel": "Chưa có dữ liệu vệ tinh (Hãy nạp ảnh .TIF hoặc bảng CSV)",
-            "satellite": "Landsat 8/9 Collection 2 Level 2 (GEE)",
+            "satellite": "Landsat 8/9 Collection 2 Level 2",
             "spatialResolution": "30m",
             "startPeriod": "—",
             "endPeriod": "—",
@@ -195,11 +203,14 @@ class EnvironmentalStore:
         self.forecasts = self._load_forecasts()
 
     def _load_or_init_dataset(self) -> dict:
+        existing_parsed = None
         if ACTIVE_DATASET_PATH.exists():
             try:
                 parsed = json.loads(ACTIVE_DATASET_PATH.read_text(encoding="utf-8"))
+                existing_parsed = parsed
                 meta = parsed.get("metadata") or {}
                 if meta.get("sourceMode") not in (None, "demo", "empty") and parsed.get("records"):
+                    norm_mode = _normalize_source_mode(meta.get("sourceMode"))
                     migrated = False
                     fixed_records = []
                     for r in parsed["records"]:
@@ -218,12 +229,18 @@ class EnvironmentalStore:
                         next_state = {
                             "metadata": {
                                 **meta,
+                                "sourceMode": norm_mode,
                                 "districtCount": len({r["districtId"] for r in fixed_records}),
                             },
                             "records": fixed_records,
                         }
                         self._persist_dataset(next_state)
                         return next_state
+                    if norm_mode != meta.get("sourceMode"):
+                        return {
+                            "metadata": {**meta, "sourceMode": norm_mode},
+                            "records": parsed["records"],
+                        }
                     return parsed
             except Exception:
                 pass
@@ -241,13 +258,18 @@ class EnvironmentalStore:
                 if rows:
                     self.state = _build_empty_dataset()
                     return self.ingest_uploaded_records(
-                        f"Dữ liệu CSV cố định ({preferred['fileName']})",
+                        f"Dữ liệu CSV lịch sử ({preferred['fileName']})",
                         "Landsat 8/9 Collection 2 Level 2 (CSV)",
                         rows,
+                        source_csv_name=preferred["fileName"],
                         save_csv_copy=False,
+                        source_mode="historical",
                     )
             except Exception:
                 pass
+
+        if isinstance(existing_parsed, dict) and isinstance(existing_parsed.get("metadata"), dict):
+            return existing_parsed
 
         empty = _build_empty_dataset()
         self._persist_dataset(empty)
@@ -290,12 +312,12 @@ class EnvironmentalStore:
                         str(r["quarter"]),
                         _escape_csv_cell(r["period"]),
                         _escape_csv_cell(r["date"]),
-                        str(r["lst"]),
-                        str(r["ndvi"]),
-                        str(r["tvdi"]),
-                        str(r["vci"]),
-                        str(r["tci"]),
-                        str(r["vhi"]),
+                        "" if r.get("lst") is None else str(r["lst"]),
+                        "" if r.get("ndvi") is None else str(r["ndvi"]),
+                        "" if r.get("tvdi") is None else str(r["tvdi"]),
+                        "" if r.get("vci") is None else str(r["vci"]),
+                        "" if r.get("tci") is None else str(r["tci"]),
+                        "" if r.get("vhi") is None else str(r["vhi"]),
                         _escape_csv_cell(source_mode),
                     ]
                 )
@@ -403,7 +425,11 @@ class EnvironmentalStore:
         )
 
     def get_metadata(self) -> dict:
-        return self.state["metadata"]
+        meta = self.state["metadata"]
+        norm_mode = _normalize_source_mode(meta.get("sourceMode"))
+        if norm_mode != meta.get("sourceMode"):
+            return {**meta, "sourceMode": norm_mode}
+        return meta
 
     def get_records(self) -> list[dict]:
         return self.state["records"]
@@ -435,12 +461,13 @@ class EnvironmentalStore:
         if not rows:
             raise ValueError("File CSV không có dòng dữ liệu hợp lệ nào.")
         return self.ingest_uploaded_records(
-            f"Dữ liệu CSV ({safe_name})",
+            f"Dữ liệu CSV lịch sử ({safe_name})",
             "Landsat 8/9 Collection 2 Level 2 (CSV)",
             rows,
             recompute_tvdi=recompute_tvdi,
             source_csv_name=safe_name,
             save_csv_copy=(safe_name != "hcmc_active_dataset.csv"),
+            source_mode="historical",
         )
 
     def delete_csv_file(self, file_name: str) -> bool:
@@ -493,6 +520,7 @@ class EnvironmentalStore:
         tvdi_source: str = "",
         source_csv_name: str = "",
         save_csv_copy: bool = True,
+        source_mode: str = "uploaded",
     ) -> dict:
         raw: list[dict] = []
 
@@ -537,34 +565,50 @@ class EnvironmentalStore:
                     "tci": row.get("tci"),
                     "vhi": row.get("vhi"),
                     "cloudCoverPct": row.get("cloudCoverPct"),
-                    "satellite": satellite or "Landsat 8/9 Collection 2 Level 2 (GEE)",
+                    "satellite": satellite or "Landsat 8/9 Collection 2 Level 2",
                 }
             )
 
-        computed = compute_derived_environmental_indices(raw, force_tvdi=recompute_tvdi)
-        periods = sorted({r["period"] for r in computed})
-
-        notes = (
-            "Dữ liệu được trích xuất từ ảnh GeoTIFF (.tif) hoặc bảng CSV Google Earth Engine "
-            "và chuẩn hóa đầy đủ 6 chỉ số LST, NDVI, TVDI, VCI, TCI, VHI."
+        computed, index_methods = compute_derived_environmental_indices_with_meta(
+            raw, force_tvdi=recompute_tvdi, tvdi_source=tvdi_source
         )
-        if tvdi_source == "sandholt_pixel":
-            notes += " TVDI chuẩn Sandholt (2002) đã được tính trực tiếp từ biên khô – biên ẩm (LST & NDVI) ở cấp độ pixel."
-        elif recompute_tvdi:
-            notes += " TVDI được tính lại theo phương pháp Sandholt (2002) từ biên khô – biên ẩm (LST & NDVI)."
+        periods = sorted({r["period"] for r in computed})
+        clean_source_mode = _normalize_source_mode(source_mode)
+        if clean_source_mode == "empty":
+            clean_source_mode = "uploaded"
+
+        source_label = (
+            f"DỮ LIỆU LỊCH SỬ ({source_csv_name or dataset_name or 'CSV cục bộ'})"
+            if clean_source_mode == "historical"
+            else f"DỮ LIỆU TẢI LÊN ({source_csv_name or dataset_name or 'CSV / GeoTIFF'})"
+        )
+
+        notes = "Dữ liệu được chuẩn hóa từ ảnh GeoTIFF (.tif) hoặc bảng CSV cục bộ theo đơn vị hành chính."
+        if index_methods["tvdi"] == "sandholt_pixel_zonal":
+            notes += " TVDI được tính ở cấp pixel từ ảnh GeoTIFF (Sandholt, 2002) trước khi tổng hợp trung bình đơn vị."
+        elif index_methods["tvdi"] == "zonal_trapezoid":
+            notes += " TVDI là giá trị thực nghiệm ước lượng từ biên khô – ẩm của bảng trung bình cấp đơn vị hành chính (không phải pixel-level)."
+        elif index_methods["tvdi"] == "unavailable_insufficient_data":
+            notes += " Chưa đủ mẫu hoặc dải NDVI/LST để ước lượng biên khô – ẩm TVDI."
+        elif index_methods["tvdi"] == "partial_provided_unmixed":
+            notes += " Giữ nguyên giá trị TVDI có sẵn và để trống các dòng thiếu để tránh trộn hai phương pháp tính."
+
+        if index_methods["vci"] == "zonal_seasonal_minmax":
+            notes += " VCI, TCI, VHI được dẫn xuất từ thống kê cấp phường/xã chuẩn hóa theo cùng kỳ mùa vụ giữa các năm (≥ 2 năm)."
 
         metadata = {
-            "id": f"gee-upload-{int(time.time() * 1000)}",
-            "name": dataset_name or "Dữ liệu GEE TP.HCM",
-            "sourceMode": "gee_uploaded",
-            "sourceLabel": "DỮ LIỆU VỆ TINH CHÍNH THỨC (GEE / GeoTIFF)",
-            "satellite": satellite or "Landsat 8/9 Collection 2 Level 2 (GEE)",
+            "id": f"dataset-{clean_source_mode}-{int(time.time() * 1000)}",
+            "name": dataset_name or "Dữ liệu Landsat TP.HCM",
+            "sourceMode": clean_source_mode,
+            "sourceLabel": source_label,
+            "satellite": satellite or "Landsat 8/9 Collection 2 Level 2",
             "spatialResolution": "30m (Tổng hợp theo ranh giới Shapefile)",
             "startPeriod": periods[0] if periods else "—",
             "endPeriod": periods[-1] if periods else "—",
             "recordCount": len(computed),
             "districtCount": len({r["districtId"] for r in computed}),
             "indicesAvailable": ["lst", "ndvi", "tvdi", "vci", "tci", "vhi"],
+            "indexMethods": index_methods,
             "status": "active",
             "updatedAt": datetime.now(timezone.utc).isoformat(),
             "notes": notes,

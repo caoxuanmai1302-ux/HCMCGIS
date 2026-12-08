@@ -52,7 +52,7 @@ function fromWgs84(lng, lat, epsg) {
   return [lng, lat];
 }
 
-export function detectYearAndIndexFromFilename(fileName) {
+function detectYearAndIndexFromFilename(fileName) {
   const yearMatch = fileName.match(/(201[3-9]|202[0-9]|2030)/);
   const year = yearMatch ? Number(yearMatch[1]) : 2024;
   const lower = fileName.toLowerCase();
@@ -697,7 +697,7 @@ function sampleMatchedNdvi(ndviLayer, r, c, targetW, targetH) {
   return ndviLayer.data[srcR * ndviLayer.width + srcC];
 }
 
-export function computeStandardTvdiRasterLayer(lstLayer, ndviLayer, existingTvdiLayer = null) {
+function computeStandardTvdiRasterLayer(lstLayer, ndviLayer, existingTvdiLayer = null) {
   const w = lstLayer.width;
   const h = lstLayer.height;
   const total = w * h;
@@ -721,8 +721,8 @@ export function computeStandardTvdiRasterLayer(lstLayer, ndviLayer, existingTvdi
     }
   }
 
-  let dryEdge = { slope: -12.5, intercept: 40.5 };
-  let wetEdge = { slope: -1.8, intercept: 25.2 };
+  let dryEdge = null;
+  let wetEdge = null;
 
   const buildEdges = (pts, minBinCount, binStart, binStep, binCount) => {
     const dryX = [];
@@ -776,6 +776,12 @@ export function computeStandardTvdiRasterLayer(lstLayer, ndviLayer, existingTvdi
         intercept: Number(wetFit.intercept.toFixed(4)),
       };
     }
+  }
+
+  if (!dryEdge || !wetEdge) {
+    throw new Error(
+      `Không đủ pixel LST–NDVI hợp lệ (năm ${lstLayer.year}) để ước lượng biên khô – biên ẩm Sandholt.`
+    );
   }
 
   const outData = new Float32Array(total);
@@ -853,6 +859,7 @@ export function upgradeAllLayersWithStandardTvdi(layers, { forceAll = false } = 
 
   const upgradedLayers = [];
   const upgradedYears = [];
+  const skippedYears = [];
   const edgeSummaryByYear = {};
 
   for (const [year, yearLayers] of Array.from(byYear.entries()).sort((a, b) => a[0] - b[0])) {
@@ -871,17 +878,22 @@ export function upgradeAllLayersWithStandardTvdi(layers, { forceAll = false } = 
       continue;
     }
 
-    const res = computeStandardTvdiRasterLayer(lstLayer, ndviLayer, existingTvdi);
-    nextMap.set(`${year}_tvdi`, res.layer);
-    upgradedLayers.push(res.layer);
-    upgradedYears.push(year);
-    edgeSummaryByYear[year] = { dryEdge: res.dryEdge, wetEdge: res.wetEdge };
+    try {
+      const res = computeStandardTvdiRasterLayer(lstLayer, ndviLayer, existingTvdi);
+      nextMap.set(`${year}_tvdi`, res.layer);
+      upgradedLayers.push(res.layer);
+      upgradedYears.push(year);
+      edgeSummaryByYear[year] = { dryEdge: res.dryEdge, wetEdge: res.wetEdge };
+    } catch {
+      skippedYears.push(year);
+    }
   }
 
   return {
     layers: Array.from(nextMap.values()),
     upgradedLayers,
     upgradedYears,
+    skippedYears,
     edgeSummaryByYear,
   };
 }

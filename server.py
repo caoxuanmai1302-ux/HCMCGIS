@@ -54,8 +54,27 @@ def _list_geotiff_files() -> list[dict]:
     return items
 
 
-def _avg(nums: list[float]) -> float:
-    return sum(nums) / len(nums) if nums else 0.0
+def _is_finite(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
+def _avg(nums: list) -> float | None:
+    vals = [float(x) for x in nums if _is_finite(x)]
+    return (sum(vals) / len(vals)) if vals else None
+
+
+def _min_opt(nums: list) -> float | None:
+    vals = [float(x) for x in nums if _is_finite(x)]
+    return min(vals) if vals else None
+
+
+def _max_opt(nums: list) -> float | None:
+    vals = [float(x) for x in nums if _is_finite(x)]
+    return max(vals) if vals else None
+
+
+def _round_opt(val: float | None, ndigits: int) -> float | None:
+    return round(float(val), ndigits) if _is_finite(val) else None
 
 
 def _escape_csv_cell(value) -> str:
@@ -128,8 +147,9 @@ def _build_forecast_geojson(
     return {
         "type": "FeatureCollection",
         "metadata": {
-            "sourceMode": meta["sourceMode"],
-            "sourceLabel": meta["sourceLabel"],
+            "sourceMode": "forecast",
+            "inputSourceMode": meta["sourceMode"],
+            "sourceLabel": f"DỮ LIỆU DỰ BÁO ({model_name}) · {meta['sourceLabel']}",
             "period": forecast_period,
             "mode": "forecast",
             "modelName": model_name,
@@ -290,16 +310,16 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             )
             prev_records = [r for r in records if r["period"] == prev_period]
 
-            mean_lst = round(_avg([r["lst"] for r in latest_records]), 2)
-            mean_ndvi = round(_avg([r["ndvi"] for r in latest_records]), 3)
-            mean_tvdi = round(_avg([r["tvdi"] for r in latest_records]), 3)
-            mean_vci = round(_avg([r["vci"] for r in latest_records]), 1)
-            mean_tci = round(_avg([r["tci"] for r in latest_records]), 1)
-            mean_vhi = round(_avg([r["vhi"] for r in latest_records]), 1)
+            mean_lst = _round_opt(_avg([r.get("lst") for r in latest_records]), 2)
+            mean_ndvi = _round_opt(_avg([r.get("ndvi") for r in latest_records]), 3)
+            mean_tvdi = _round_opt(_avg([r.get("tvdi") for r in latest_records]), 3)
+            mean_vci = _round_opt(_avg([r.get("vci") for r in latest_records]), 1)
+            mean_tci = _round_opt(_avg([r.get("tci") for r in latest_records]), 1)
+            mean_vhi = _round_opt(_avg([r.get("vhi") for r in latest_records]), 1)
 
-            prev_lst = _avg([r["lst"] for r in prev_records]) if prev_records else mean_lst
-            prev_ndvi = _avg([r["ndvi"] for r in prev_records]) if prev_records else mean_ndvi
-            prev_tvdi = _avg([r["tvdi"] for r in prev_records]) if prev_records else mean_tvdi
+            prev_lst = _avg([r.get("lst") for r in prev_records]) if prev_records else mean_lst
+            prev_ndvi = _avg([r.get("ndvi") for r in prev_records]) if prev_records else mean_ndvi
+            prev_tvdi = _avg([r.get("tvdi") for r in prev_records]) if prev_records else mean_tvdi
 
             time_series = []
             for p in periods:
@@ -309,12 +329,12 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                         "period": p,
                         "year": sl[0]["year"] if sl else 0,
                         "quarter": sl[0]["quarter"] if sl else 1,
-                        "lst": round(_avg([r["lst"] for r in sl]), 2),
-                        "ndvi": round(_avg([r["ndvi"] for r in sl]), 4),
-                        "tvdi": round(_avg([r["tvdi"] for r in sl]), 4),
-                        "vci": round(_avg([r["vci"] for r in sl]), 2),
-                        "tci": round(_avg([r["tci"] for r in sl]), 2),
-                        "vhi": round(_avg([r["vhi"] for r in sl]), 2),
+                        "lst": _round_opt(_avg([r.get("lst") for r in sl]), 2),
+                        "ndvi": _round_opt(_avg([r.get("ndvi") for r in sl]), 4),
+                        "tvdi": _round_opt(_avg([r.get("tvdi") for r in sl]), 4),
+                        "vci": _round_opt(_avg([r.get("vci") for r in sl]), 2),
+                        "tci": _round_opt(_avg([r.get("tci") for r in sl]), 2),
+                        "vhi": _round_opt(_avg([r.get("vhi") for r in sl]), 2),
                     }
                 )
 
@@ -329,6 +349,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                     "timeframe": f"{meta['startPeriod']} – {meta['endPeriod']}",
                     "sourceMode": meta["sourceMode"],
                     "sourceLabel": meta["sourceLabel"],
+                    "indexMethods": meta.get("indexMethods"),
                     "updatedAt": meta["updatedAt"],
                     "latestPeriod": latest_period,
                     "recordCount": len(records),
@@ -340,12 +361,32 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                         "tci": mean_tci,
                         "vhi": mean_vhi,
                     },
-                    "vegetationStatus": classify_index_value("ndvi", mean_ndvi),
-                    "droughtStatus": classify_index_value("tvdi", mean_tvdi),
+                    "vegetationStatus": (
+                        classify_index_value("ndvi", mean_ndvi)
+                        if mean_ndvi is not None
+                        else "Chưa có dữ liệu"
+                    ),
+                    "droughtStatus": (
+                        classify_index_value("tvdi", mean_tvdi)
+                        if mean_tvdi is not None
+                        else "Chưa có dữ liệu"
+                    ),
                     "deltasVsPreviousYear": {
-                        "lst": round(mean_lst - prev_lst, 2),
-                        "ndvi": round(mean_ndvi - prev_ndvi, 3),
-                        "tvdi": round(mean_tvdi - prev_tvdi, 3),
+                        "lst": (
+                            round(mean_lst - prev_lst, 2)
+                            if (mean_lst is not None and prev_lst is not None)
+                            else None
+                        ),
+                        "ndvi": (
+                            round(mean_ndvi - prev_ndvi, 3)
+                            if (mean_ndvi is not None and prev_ndvi is not None)
+                            else None
+                        ),
+                        "tvdi": (
+                            round(mean_tvdi - prev_tvdi, 3)
+                            if (mean_tvdi is not None and prev_tvdi is not None)
+                            else None
+                        ),
                     },
                     "timeSeries": time_series,
                 }
@@ -512,60 +553,74 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                 if start_year <= r["year"] <= end_year
                 and (district_id == "all" or r["districtId"] == district_id)
             ]
-            reg = fit_linear_regression(
-                [r["ndvi"] for r in filtered],
-                [r["lst"] for r in filtered],
+            valid_pairs = [
+                r
+                for r in filtered
+                if _is_finite(r.get("ndvi")) and _is_finite(r.get("lst"))
+            ]
+            reg = (
+                fit_linear_regression(
+                    [float(r["ndvi"]) for r in valid_pairs],
+                    [float(r["lst"]) for r in valid_pairs],
+                )
+                if len(valid_pairs) >= 2
+                else None
             )
             edges = fit_tvdi_edges(
-                [{"ndvi": r["ndvi"], "lst": r["lst"]} for r in filtered]
+                [{"ndvi": float(r["ndvi"]), "lst": float(r["lst"])} for r in valid_pairs],
+                basis="zonal_unit_means",
             )
             years = sorted({r["year"] for r in filtered})
             yearly_stats = []
             for y in years:
                 sl = [r for r in filtered if r["year"] == y]
-                lsts = [r["lst"] for r in sl]
-                ndvis = [r["ndvi"] for r in sl]
-                tvdis = [r["tvdi"] for r in sl]
+                lsts = [r.get("lst") for r in sl]
+                ndvis = [r.get("ndvi") for r in sl]
+                tvdis = [r.get("tvdi") for r in sl]
                 yearly_stats.append(
                     {
                         "year": y,
-                        "lstMin": round(min(lsts), 2),
-                        "lstMean": round(_avg(lsts), 2),
-                        "lstMax": round(max(lsts), 2),
-                        "ndviMin": round(min(ndvis), 3),
-                        "ndviMean": round(_avg(ndvis), 3),
-                        "ndviMax": round(max(ndvis), 3),
-                        "tvdiMin": round(min(tvdis), 3),
-                        "tvdiMean": round(_avg(tvdis), 3),
-                        "tvdiMax": round(max(tvdis), 3),
-                        "vciMean": round(_avg([r["vci"] for r in sl]), 1),
-                        "tciMean": round(_avg([r["tci"] for r in sl]), 1),
-                        "vhiMean": round(_avg([r["vhi"] for r in sl]), 1),
+                        "lstMin": _round_opt(_min_opt(lsts), 2),
+                        "lstMean": _round_opt(_avg(lsts), 2),
+                        "lstMax": _round_opt(_max_opt(lsts), 2),
+                        "ndviMin": _round_opt(_min_opt(ndvis), 3),
+                        "ndviMean": _round_opt(_avg(ndvis), 3),
+                        "ndviMax": _round_opt(_max_opt(ndvis), 3),
+                        "tvdiMin": _round_opt(_min_opt(tvdis), 3),
+                        "tvdiMean": _round_opt(_avg(tvdis), 3),
+                        "tvdiMax": _round_opt(_max_opt(tvdis), 3),
+                        "vciMean": _round_opt(_avg([r.get("vci") for r in sl]), 1),
+                        "tciMean": _round_opt(_avg([r.get("tci") for r in sl]), 1),
+                        "vhiMean": _round_opt(_avg([r.get("vhi") for r in sl]), 1),
                     }
                 )
 
-            step = max(1, len(filtered) // 260)
+            step = max(1, len(valid_pairs) // 260)
             scatter_points = [
                 {
                     "districtName": r["districtName"],
                     "period": r["period"],
                     "ndvi": r["ndvi"],
                     "lst": r["lst"],
-                    "tvdi": r["tvdi"],
+                    "tvdi": r.get("tvdi"),
                 }
-                for idx, r in enumerate(filtered)
+                for idx, r in enumerate(valid_pairs)
                 if idx % step == 0
             ]
 
             return self._send_json(
                 {
                     "indexCount": len(filtered),
-                    "pearsonR": round(reg["pearsonR"], 4),
-                    "rSquared": round(reg["rSquared"], 4),
-                    "slope": round(reg["slope"], 4),
-                    "intercept": round(reg["intercept"], 4),
+                    "pearsonR": round(reg["pearsonR"], 4) if reg else None,
+                    "rSquared": round(reg["rSquared"], 4) if reg else None,
+                    "slope": round(reg["slope"], 4) if reg else None,
+                    "intercept": round(reg["intercept"], 4) if reg else None,
+                    "edgeAvailable": edges["available"],
+                    "edgeBasis": edges["edgeBasis"],
+                    "edgeReason": edges.get("reason"),
                     "dryEdge": edges["dryEdge"],
                     "wetEdge": edges["wetEdge"],
+                    "indexMethods": store.get_metadata().get("indexMethods"),
                     "scatterPoints": scatter_points,
                     "yearlyStats": yearly_stats,
                 }
@@ -670,12 +725,12 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                             str(r["quarter"]),
                             _escape_csv_cell(r["period"]),
                             _escape_csv_cell(r["date"]),
-                            str(r["lst"]),
-                            str(r["ndvi"]),
-                            str(r["tvdi"]),
-                            str(r["vci"]),
-                            str(r["tci"]),
-                            str(r["vhi"]),
+                            "" if r.get("lst") is None else str(r["lst"]),
+                            "" if r.get("ndvi") is None else str(r["ndvi"]),
+                            "" if r.get("tvdi") is None else str(r["tvdi"]),
+                            "" if r.get("vci") is None else str(r["vci"]),
+                            "" if r.get("tci") is None else str(r["tci"]),
+                            "" if r.get("vhi") is None else str(r["vhi"]),
                             _escape_csv_cell(meta["sourceMode"]),
                         ]
                     )
@@ -1019,12 +1074,13 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             tvdi_source = str(body.get("tvdiSource") or "").strip()[:40]
             source_csv_name = str(body.get("sourceFileName") or "").strip()[:120]
             updated = store.ingest_uploaded_records(
-                str(body.get("datasetName") or "Dữ liệu GEE TP.HCM")[:120],
+                str(body.get("datasetName") or "Dữ liệu tải lên TP.HCM")[:120],
                 str(body.get("satellite") or "Landsat 8/9 Collection 2 Level 2")[:120],
                 sanitized_rows,
                 recompute_tvdi=recompute_tvdi,
                 tvdi_source=tvdi_source,
                 source_csv_name=source_csv_name,
+                source_mode="uploaded",
             )
             return self._send_json(
                 {

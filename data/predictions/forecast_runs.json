@@ -1,5 +1,1585 @@
 [
   {
+    "id": "run-ndvi-1796316598029",
+    "targetIndex": "ndvi",
+    "createdAt": "2026-12-03T16:49:58.029Z",
+    "sourceMode": "gee_uploaded",
+    "lookbackWindow": 4,
+    "epochs": 30,
+    "trainRatio": 0.75,
+    "splitPeriod": "2024-Q3",
+    "lstmMetrics": {
+      "model": "LSTM",
+      "mae": 0.0157,
+      "rmse": 0.0216,
+      "r2": 0.9863,
+      "trainLossFinal": 0.059767,
+      "lossHistory": [
+        0.069319,
+        0.065788,
+        0.064806,
+        0.06418,
+        0.063705,
+        0.063408,
+        0.063279,
+        0.062703,
+        0.062323,
+        0.062379,
+        0.061957,
+        0.061729,
+        0.061603,
+        0.061677,
+        0.060776,
+        0.060633,
+        0.060452,
+        0.060645,
+        0.060167,
+        0.059907,
+        0.060282,
+        0.059723,
+        0.059894,
+        0.059932,
+        0.059574,
+        0.059998,
+        0.059545,
+        0.059568,
+        0.059281,
+        0.059767
+      ],
+      "trainingDurationMs": 14681
+    },
+    "gruMetrics": {
+      "model": "GRU",
+      "mae": 0.0162,
+      "rmse": 0.0221,
+      "r2": 0.9857,
+      "trainLossFinal": 0.059497,
+      "lossHistory": [
+        0.082802,
+        0.06612,
+        0.065273,
+        0.06529,
+        0.06443,
+        0.064039,
+        0.064145,
+        0.06367,
+        0.06281,
+        0.062685,
+        0.06277,
+        0.062426,
+        0.061892,
+        0.061804,
+        0.061435,
+        0.061882,
+        0.060898,
+        0.061646,
+        0.060605,
+        0.060513,
+        0.061022,
+        0.060605,
+        0.059983,
+        0.059889,
+        0.060151,
+        0.060089,
+        0.060851,
+        0.059872,
+        0.059561,
+        0.059497
+      ],
+      "trainingDurationMs": 27620
+    },
+    "series": [
+      {
+        "period": "2017-Q1",
+        "actual": 0.4059,
+        "lstm": null,
+        "gru": null,
+        "split": "train"
+      },
+      {
+        "period": "2017-Q2",
+        "actual": 0.4326,
+        "lstm": null,
+        "gru": null,
+        "split": "train"
+      },
+      {
+        "period": "2017-Q3",
+        "actual": 0.4453,
+        "lstm": null,
+        "gru": null,
+        "split": "train"
+      },
+      {
+        "period": "2017-Q4",
+        "actual": 0.4265,
+        "lstm": null,
+        "gru": null,
+        "split": "train"
+      },
+      {
+        "period": "2018-Q1",
+        "actual": 0.3974,
+        "lstm": 0.3914,
+        "gru": 0.3887,
+        "split": "train"
+      },
+      {
+        "period": "2018-Q2",
+        "actual": 0.389,
+        "lstm": 0.4009,
+        "gru": 0.4029,
+        "split": "train"
+      },
+      {
+        "period": "2018-Q3",
+        "actual": 0.4005,
+        "lstm": 0.4241,
+        "gru": 0.4299,
+        "split": "train"
+      },
+      {
+        "period": "2018-Q4",
+        "actual": 0.4201,
+        "lstm": 0.4206,
+        "gru": 0.4232,
+        "split": "train"
+      },
+      {
+        "period": "2019-Q1",
+        "actual": 0.3928,
+        "lstm": 0.3866,
+        "gru": 0.3851,
+        "split": "train"
+      },
+      {
+        "period": "2019-Q2",
+        "actual": 0.4002,
+        "lstm": 0.4015,
+        "gru": 0.403,
+        "split": "train"
+      },
+      {
+        "period": "2019-Q3",
+        "actual": 0.4365,
+        "lstm": 0.4273,
+        "gru": 0.4324,
+        "split": "train"
+      },
+      {
+        "period": "2019-Q4",
+        "actual": 0.4155,
+        "lstm": 0.42,
+        "gru": 0.4211,
+        "split": "train"
+      },
+      {
+        "period": "2020-Q1",
+        "actual": 0.3758,
+        "lstm": 0.3849,
+        "gru": 0.3825,
+        "split": "train"
+      },
+      {
+        "period": "2020-Q2",
+        "actual": 0.3838,
+        "lstm": 0.3947,
+        "gru": 0.3963,
+        "split": "train"
+      },
+      {
+        "period": "2020-Q3",
+        "actual": 0.4216,
+        "lstm": 0.425,
+        "gru": 0.4299,
+        "split": "train"
+      },
+      {
+        "period": "2020-Q4",
+        "actual": 0.4212,
+        "lstm": 0.4191,
+        "gru": 0.4194,
+        "split": "train"
+      },
+      {
+        "period": "2021-Q1",
+        "actual": 0.3776,
+        "lstm": 0.3822,
+        "gru": 0.3804,
+        "split": "train"
+      },
+      {
+        "period": "2021-Q2",
+        "actual": 0.4059,
+        "lstm": 0.3961,
+        "gru": 0.3974,
+        "split": "train"
+      },
+      {
+        "period": "2021-Q3",
+        "actual": 0.4329,
+        "lstm": 0.429,
+        "gru": 0.4341,
+        "split": "train"
+      },
+      {
+        "period": "2021-Q4",
+        "actual": 0.4257,
+        "lstm": 0.4195,
+        "gru": 0.4204,
+        "split": "train"
+      },
+      {
+        "period": "2022-Q1",
+        "actual": 0.3928,
+        "lstm": 0.3849,
+        "gru": 0.3827,
+        "split": "train"
+      },
+      {
+        "period": "2022-Q2",
+        "actual": 0.4279,
+        "lstm": 0.3997,
+        "gru": 0.4016,
+        "split": "train"
+      },
+      {
+        "period": "2022-Q3",
+        "actual": 0.4367,
+        "lstm": 0.4292,
+        "gru": 0.435,
+        "split": "train"
+      },
+      {
+        "period": "2022-Q4",
+        "actual": 0.4249,
+        "lstm": 0.42,
+        "gru": 0.4215,
+        "split": "train"
+      },
+      {
+        "period": "2023-Q1",
+        "actual": 0.3887,
+        "lstm": 0.3895,
+        "gru": 0.3874,
+        "split": "train"
+      },
+      {
+        "period": "2023-Q2",
+        "actual": 0.4083,
+        "lstm": 0.3999,
+        "gru": 0.4021,
+        "split": "train"
+      },
+      {
+        "period": "2023-Q3",
+        "actual": 0.4393,
+        "lstm": 0.4268,
+        "gru": 0.4324,
+        "split": "train"
+      },
+      {
+        "period": "2023-Q4",
+        "actual": 0.4237,
+        "lstm": 0.42,
+        "gru": 0.421,
+        "split": "train"
+      },
+      {
+        "period": "2024-Q1",
+        "actual": 0.3793,
+        "lstm": 0.3861,
+        "gru": 0.3834,
+        "split": "train"
+      },
+      {
+        "period": "2024-Q2",
+        "actual": 0.3726,
+        "lstm": 0.3956,
+        "gru": 0.3972,
+        "split": "train"
+      },
+      {
+        "period": "2024-Q3",
+        "actual": 0.4345,
+        "lstm": 0.4241,
+        "gru": 0.4292,
+        "split": "test"
+      },
+      {
+        "period": "2024-Q4",
+        "actual": 0.425,
+        "lstm": 0.4201,
+        "gru": 0.4196,
+        "split": "test"
+      },
+      {
+        "period": "2025-Q1",
+        "actual": 0.3978,
+        "lstm": 0.3819,
+        "gru": 0.3782,
+        "split": "test"
+      },
+      {
+        "period": "2025-Q2",
+        "actual": 0.4086,
+        "lstm": 0.398,
+        "gru": 0.4002,
+        "split": "test"
+      },
+      {
+        "period": "2025-Q3",
+        "actual": 0.4299,
+        "lstm": 0.4261,
+        "gru": 0.4316,
+        "split": "test"
+      },
+      {
+        "period": "2025-Q4",
+        "actual": 0.4175,
+        "lstm": 0.42,
+        "gru": 0.4215,
+        "split": "test"
+      },
+      {
+        "period": "2026-Q1",
+        "actual": 0.3917,
+        "lstm": 0.388,
+        "gru": 0.3856,
+        "split": "test"
+      },
+      {
+        "period": "2026-Q2",
+        "actual": 0.3926,
+        "lstm": 0.4006,
+        "gru": 0.4023,
+        "split": "test"
+      },
+      {
+        "period": "2026-Q3",
+        "actual": 0.4295,
+        "lstm": 0.4237,
+        "gru": 0.4289,
+        "split": "test"
+      },
+      {
+        "period": "2026-Q4",
+        "actual": 0.4239,
+        "lstm": 0.4198,
+        "gru": 0.4204,
+        "split": "test"
+      },
+      {
+        "period": "2027-Q1",
+        "actual": null,
+        "lstm": 0.3865,
+        "gru": 0.3836,
+        "split": "future"
+      },
+      {
+        "period": "2027-Q2",
+        "actual": null,
+        "lstm": 0.398,
+        "gru": 0.3987,
+        "split": "future"
+      },
+      {
+        "period": "2027-Q3",
+        "actual": null,
+        "lstm": 0.4267,
+        "gru": 0.4322,
+        "split": "future"
+      },
+      {
+        "period": "2027-Q4",
+        "actual": null,
+        "lstm": 0.4197,
+        "gru": 0.4207,
+        "split": "future"
+      }
+    ],
+    "districtForecasts": [
+      {
+        "districtId": "unit-an-dong-e118",
+        "districtName": "An Đông",
+        "latestActual": 0.2315,
+        "lstmNext": 0.213,
+        "gruNext": 0.2113
+      },
+      {
+        "districtId": "unit-an-hoi-dong-318c",
+        "districtName": "An Hội Đông",
+        "latestActual": 0.2467,
+        "lstmNext": 0.2533,
+        "gruNext": 0.2527
+      },
+      {
+        "districtId": "unit-an-hoi-tay-7a11",
+        "districtName": "An Hội Tây",
+        "latestActual": 0.2212,
+        "lstmNext": 0.2271,
+        "gruNext": 0.2265
+      },
+      {
+        "districtId": "unit-an-khanh-da29",
+        "districtName": "An Khánh",
+        "latestActual": 0.3365,
+        "lstmNext": 0.3485,
+        "gruNext": 0.348
+      },
+      {
+        "districtId": "unit-an-lac-0409",
+        "districtName": "An Lạc",
+        "latestActual": 0.288,
+        "lstmNext": 0.2771,
+        "gruNext": 0.2762
+      },
+      {
+        "districtId": "unit-an-nhon-d9bb",
+        "districtName": "An Nhơn",
+        "latestActual": 0.2949,
+        "lstmNext": 0.3036,
+        "gruNext": 0.303
+      },
+      {
+        "districtId": "unit-an-phu-c8cd",
+        "districtName": "An Phú",
+        "latestActual": 0.303,
+        "lstmNext": 0.2744,
+        "gruNext": 0.2732
+      },
+      {
+        "districtId": "unit-an-phu-dong-7b82",
+        "districtName": "An Phú Đông",
+        "latestActual": 0.3142,
+        "lstmNext": 0.3517,
+        "gruNext": 0.3496
+      },
+      {
+        "districtId": "unit-ba-ria-55ad",
+        "districtName": "Bà Rịa",
+        "latestActual": 0.4027,
+        "lstmNext": 0.3369,
+        "gruNext": 0.3302
+      },
+      {
+        "districtId": "unit-ban-co-81a9",
+        "districtName": "Bàn Cờ",
+        "latestActual": 0.1593,
+        "lstmNext": 0.1545,
+        "gruNext": 0.1536
+      },
+      {
+        "districtId": "unit-bay-hien-85b1",
+        "districtName": "Bảy Hiền",
+        "latestActual": 0.1926,
+        "lstmNext": 0.1818,
+        "gruNext": 0.1809
+      },
+      {
+        "districtId": "unit-ben-cat-4a6d",
+        "districtName": "Bến Cát",
+        "latestActual": 0.7074,
+        "lstmNext": 0.6333,
+        "gruNext": 0.6321
+      },
+      {
+        "districtId": "unit-ben-thanh-d98a",
+        "districtName": "Bến Thành",
+        "latestActual": 0.2925,
+        "lstmNext": 0.2867,
+        "gruNext": 0.2853
+      },
+      {
+        "districtId": "unit-binh-co-9298",
+        "districtName": "Bình Cơ",
+        "latestActual": 0.6757,
+        "lstmNext": 0.6568,
+        "gruNext": 0.6544
+      },
+      {
+        "districtId": "unit-binh-dong-b6f7",
+        "districtName": "Bình Đông",
+        "latestActual": 0.4074,
+        "lstmNext": 0.3672,
+        "gruNext": 0.3645
+      },
+      {
+        "districtId": "unit-binh-duong-82b1",
+        "districtName": "Bình Dương",
+        "latestActual": 0.5049,
+        "lstmNext": 0.4117,
+        "gruNext": 0.4089
+      },
+      {
+        "districtId": "unit-binh-hoa-d29c",
+        "districtName": "Bình Hòa",
+        "latestActual": 0.3873,
+        "lstmNext": 0.3334,
+        "gruNext": 0.3318
+      },
+      {
+        "districtId": "unit-binh-hung-hoa-19d0",
+        "districtName": "Bình Hưng Hòa",
+        "latestActual": 0.2889,
+        "lstmNext": 0.2572,
+        "gruNext": 0.2554
+      },
+      {
+        "districtId": "unit-binh-loi-trung-6c2e",
+        "districtName": "Bình Lợi Trung",
+        "latestActual": 0.2231,
+        "lstmNext": 0.237,
+        "gruNext": 0.2366
+      },
+      {
+        "districtId": "unit-binh-phu-82fa",
+        "districtName": "Bình Phú",
+        "latestActual": 0.2632,
+        "lstmNext": 0.2373,
+        "gruNext": 0.2357
+      },
+      {
+        "districtId": "unit-binh-quoi-36a2",
+        "districtName": "Bình Quới",
+        "latestActual": 0.3661,
+        "lstmNext": 0.3951,
+        "gruNext": 0.3949
+      },
+      {
+        "districtId": "unit-binh-tan-58ff",
+        "districtName": "Bình Tân",
+        "latestActual": 0.3051,
+        "lstmNext": 0.2985,
+        "gruNext": 0.2974
+      },
+      {
+        "districtId": "unit-binh-tay-41ff",
+        "districtName": "Bình Tây",
+        "latestActual": 0.1504,
+        "lstmNext": 0.145,
+        "gruNext": 0.1437
+      },
+      {
+        "districtId": "unit-binh-thanh-7ebc",
+        "districtName": "Bình Thạnh",
+        "latestActual": 0.1942,
+        "lstmNext": 0.1978,
+        "gruNext": 0.1971
+      },
+      {
+        "districtId": "unit-binh-thoi-9123",
+        "districtName": "Bình Thới",
+        "latestActual": 0.2217,
+        "lstmNext": 0.217,
+        "gruNext": 0.216
+      },
+      {
+        "districtId": "unit-binh-tien-e726",
+        "districtName": "Bình Tiên",
+        "latestActual": 0.2034,
+        "lstmNext": 0.1738,
+        "gruNext": 0.1711
+      },
+      {
+        "districtId": "unit-binh-tri-dong-b1f1",
+        "districtName": "Bình Trị Đông",
+        "latestActual": 0.2019,
+        "lstmNext": 0.1988,
+        "gruNext": 0.1981
+      },
+      {
+        "districtId": "unit-binh-trung-b165",
+        "districtName": "Bình Trưng",
+        "latestActual": 0.4279,
+        "lstmNext": 0.3923,
+        "gruNext": 0.3907
+      },
+      {
+        "districtId": "unit-cat-lai-d93e",
+        "districtName": "Cát Lái",
+        "latestActual": 0.2428,
+        "lstmNext": 0.2226,
+        "gruNext": 0.2202
+      },
+      {
+        "districtId": "unit-cau-kieu-dad6",
+        "districtName": "Cầu Kiệu",
+        "latestActual": 0.1786,
+        "lstmNext": 0.1651,
+        "gruNext": 0.1638
+      },
+      {
+        "districtId": "unit-cau-ong-lanh-baf9",
+        "districtName": "Cầu Ông Lãnh",
+        "latestActual": 0.2006,
+        "lstmNext": 0.1851,
+        "gruNext": 0.1838
+      },
+      {
+        "districtId": "unit-chanh-hiep-3a12",
+        "districtName": "Chánh Hiệp",
+        "latestActual": 0.5503,
+        "lstmNext": 0.5029,
+        "gruNext": 0.5008
+      },
+      {
+        "districtId": "unit-chanh-hung-5567",
+        "districtName": "Chánh Hưng",
+        "latestActual": 0.2009,
+        "lstmNext": 0.1767,
+        "gruNext": 0.1743
+      },
+      {
+        "districtId": "unit-chanh-phu-hoa-f9ee",
+        "districtName": "Chánh Phú Hòa",
+        "latestActual": 0.7147,
+        "lstmNext": 0.6583,
+        "gruNext": 0.6567
+      },
+      {
+        "districtId": "unit-cho-lon-9c12",
+        "districtName": "Chợ Lớn",
+        "latestActual": 0.2052,
+        "lstmNext": 0.1954,
+        "gruNext": 0.1944
+      },
+      {
+        "districtId": "unit-cho-quan-ec9b",
+        "districtName": "Chợ Quán",
+        "latestActual": 0.2251,
+        "lstmNext": 0.202,
+        "gruNext": 0.1998
+      },
+      {
+        "districtId": "unit-di-an-b291",
+        "districtName": "Dĩ An",
+        "latestActual": 0.2908,
+        "lstmNext": 0.2558,
+        "gruNext": 0.2545
+      },
+      {
+        "districtId": "unit-dien-hong-372a",
+        "districtName": "Diên Hồng",
+        "latestActual": 0.2301,
+        "lstmNext": 0.2166,
+        "gruNext": 0.2154
+      },
+      {
+        "districtId": "unit-dong-hoa-163c",
+        "districtName": "Đông Hòa",
+        "latestActual": 0.4219,
+        "lstmNext": 0.3469,
+        "gruNext": 0.3446
+      },
+      {
+        "districtId": "unit-dong-hung-thuan-6df9",
+        "districtName": "Đông Hưng Thuận",
+        "latestActual": 0.2739,
+        "lstmNext": 0.2576,
+        "gruNext": 0.2567
+      },
+      {
+        "districtId": "unit-duc-nhuan-4a56",
+        "districtName": "Đức Nhuận",
+        "latestActual": 0.2744,
+        "lstmNext": 0.2661,
+        "gruNext": 0.2652
+      },
+      {
+        "districtId": "unit-gia-dinh-05f3",
+        "districtName": "Gia Định",
+        "latestActual": 0.1815,
+        "lstmNext": 0.1788,
+        "gruNext": 0.178
+      },
+      {
+        "districtId": "unit-go-vap-4695",
+        "districtName": "Gò Vấp",
+        "latestActual": 0.2251,
+        "lstmNext": 0.2084,
+        "gruNext": 0.207
+      },
+      {
+        "districtId": "unit-hanh-thong-89e9",
+        "districtName": "Hạnh Thông",
+        "latestActual": 0.2391,
+        "lstmNext": 0.2223,
+        "gruNext": 0.2211
+      },
+      {
+        "districtId": "unit-hiep-binh-f3d3",
+        "districtName": "Hiệp Bình",
+        "latestActual": 0.2891,
+        "lstmNext": 0.297,
+        "gruNext": 0.2962
+      },
+      {
+        "districtId": "unit-hoa-binh-92e9",
+        "districtName": "Hòa Bình",
+        "latestActual": 0.1708,
+        "lstmNext": 0.1618,
+        "gruNext": 0.1606
+      },
+      {
+        "districtId": "unit-hoa-hung-d86e",
+        "districtName": "Hòa Hưng",
+        "latestActual": 0.2328,
+        "lstmNext": 0.2176,
+        "gruNext": 0.2165
+      },
+      {
+        "districtId": "unit-hoa-loi-0b9f",
+        "districtName": "Hòa Lợi",
+        "latestActual": 0.5842,
+        "lstmNext": 0.5438,
+        "gruNext": 0.5427
+      },
+      {
+        "districtId": "unit-khanh-hoi-bc8c",
+        "districtName": "Khánh Hội",
+        "latestActual": 0.1575,
+        "lstmNext": 0.1442,
+        "gruNext": 0.1426
+      },
+      {
+        "districtId": "unit-lai-thieu-ef63",
+        "districtName": "Lái Thiêu",
+        "latestActual": 0.3927,
+        "lstmNext": 0.3969,
+        "gruNext": 0.3958
+      },
+      {
+        "districtId": "unit-linh-xuan-e17f",
+        "districtName": "Linh Xuân",
+        "latestActual": 0.3624,
+        "lstmNext": 0.3166,
+        "gruNext": 0.3147
+      },
+      {
+        "districtId": "unit-long-binh-8756",
+        "districtName": "Long Bình",
+        "latestActual": 0.4151,
+        "lstmNext": 0.3792,
+        "gruNext": 0.375
+      },
+      {
+        "districtId": "unit-long-huong-4162",
+        "districtName": "Long Hương",
+        "latestActual": 0.4025,
+        "lstmNext": 0.3302,
+        "gruNext": 0.3216
+      },
+      {
+        "districtId": "unit-long-nguyen-e758",
+        "districtName": "Long Nguyên",
+        "latestActual": 0.7138,
+        "lstmNext": 0.6464,
+        "gruNext": 0.6451
+      },
+      {
+        "districtId": "unit-long-phuoc-3107",
+        "districtName": "Long Phước",
+        "latestActual": 0.399,
+        "lstmNext": 0.3877,
+        "gruNext": 0.3856
+      },
+      {
+        "districtId": "unit-long-truong-99b6",
+        "districtName": "Long Trường",
+        "latestActual": 0.4293,
+        "lstmNext": 0.3833,
+        "gruNext": 0.3797
+      },
+      {
+        "districtId": "unit-minh-phung-17ac",
+        "districtName": "Minh Phụng",
+        "latestActual": 0.1711,
+        "lstmNext": 0.1655,
+        "gruNext": 0.1649
+      },
+      {
+        "districtId": "unit-nhieu-loc-5d67",
+        "districtName": "Nhiêu Lộc",
+        "latestActual": 0.1828,
+        "lstmNext": 0.1727,
+        "gruNext": 0.1717
+      },
+      {
+        "districtId": "unit-phu-an-8c8f",
+        "districtName": "Phú An",
+        "latestActual": 0.615,
+        "lstmNext": 0.5604,
+        "gruNext": 0.5584
+      },
+      {
+        "districtId": "unit-phu-dinh-6b50",
+        "districtName": "Phú Định",
+        "latestActual": 0.2818,
+        "lstmNext": 0.2532,
+        "gruNext": 0.2508
+      },
+      {
+        "districtId": "unit-phu-lam-8e5e",
+        "districtName": "Phú Lâm",
+        "latestActual": 0.2362,
+        "lstmNext": 0.1961,
+        "gruNext": 0.1936
+      },
+      {
+        "districtId": "unit-phu-loi-853a",
+        "districtName": "Phú Lợi",
+        "latestActual": 0.4638,
+        "lstmNext": 0.4172,
+        "gruNext": 0.4158
+      },
+      {
+        "districtId": "unit-phu-my-23aa",
+        "districtName": "Phú Mỹ",
+        "latestActual": 0.4003,
+        "lstmNext": 0.3074,
+        "gruNext": 0.3017
+      },
+      {
+        "districtId": "unit-phu-nhuan-e6e9",
+        "districtName": "Phú Nhuận",
+        "latestActual": 0.1706,
+        "lstmNext": 0.1662,
+        "gruNext": 0.1655
+      },
+      {
+        "districtId": "unit-phu-thanh-5519",
+        "districtName": "Phú Thạnh",
+        "latestActual": 0.179,
+        "lstmNext": 0.1709,
+        "gruNext": 0.1696
+      },
+      {
+        "districtId": "unit-phu-tho-9d2d",
+        "districtName": "Phú Thọ",
+        "latestActual": 0.2126,
+        "lstmNext": 0.2103,
+        "gruNext": 0.2094
+      },
+      {
+        "districtId": "unit-phu-tho-hoa-a70e",
+        "districtName": "Phú Thọ Hòa",
+        "latestActual": 0.2006,
+        "lstmNext": 0.19,
+        "gruNext": 0.1888
+      },
+      {
+        "districtId": "unit-phu-thuan-af2c",
+        "districtName": "Phú Thuận",
+        "latestActual": 0.0729,
+        "lstmNext": 0.0888,
+        "gruNext": 0.0888
+      },
+      {
+        "districtId": "unit-phuoc-long-db4f",
+        "districtName": "Phước Long",
+        "latestActual": 0.3879,
+        "lstmNext": 0.3453,
+        "gruNext": 0.3429
+      },
+      {
+        "districtId": "unit-phuoc-thang-aa01",
+        "districtName": "Phước Thắng",
+        "latestActual": 0.2611,
+        "lstmNext": 0.2288,
+        "gruNext": 0.2263
+      },
+      {
+        "districtId": "unit-rach-dua-b275",
+        "districtName": "Rạch Dừa",
+        "latestActual": 0.25,
+        "lstmNext": 0.2376,
+        "gruNext": 0.236
+      },
+      {
+        "districtId": "unit-sai-gon-8ae6",
+        "districtName": "Sài Gòn",
+        "latestActual": 0.2391,
+        "lstmNext": 0.2334,
+        "gruNext": 0.2319
+      },
+      {
+        "districtId": "unit-tam-binh-6fac",
+        "districtName": "Tam Bình",
+        "latestActual": 0.3501,
+        "lstmNext": 0.3404,
+        "gruNext": 0.3393
+      },
+      {
+        "districtId": "unit-tam-long-4f21",
+        "districtName": "Tam Long",
+        "latestActual": 0.6346,
+        "lstmNext": 0.5424,
+        "gruNext": 0.5339
+      },
+      {
+        "districtId": "unit-tam-thang-3808",
+        "districtName": "Tam Thắng",
+        "latestActual": 0.3651,
+        "lstmNext": 0.3136,
+        "gruNext": 0.3072
+      },
+      {
+        "districtId": "unit-tan-binh-75f8",
+        "districtName": "Tân Bình",
+        "latestActual": 0.1894,
+        "lstmNext": 0.1808,
+        "gruNext": 0.1799
+      },
+      {
+        "districtId": "unit-tan-dinh-59e5",
+        "districtName": "Tân Định",
+        "latestActual": 0.2289,
+        "lstmNext": 0.216,
+        "gruNext": 0.215
+      },
+      {
+        "districtId": "unit-tan-dong-hiep-ee77",
+        "districtName": "Tân Đông Hiệp",
+        "latestActual": 0.4331,
+        "lstmNext": 0.3879,
+        "gruNext": 0.3861
+      },
+      {
+        "districtId": "unit-tan-hai-eb1f",
+        "districtName": "Tân Hải",
+        "latestActual": 0.53,
+        "lstmNext": 0.4327,
+        "gruNext": 0.4234
+      },
+      {
+        "districtId": "unit-tan-hiep-f275",
+        "districtName": "Tân Hiệp",
+        "latestActual": 0.4943,
+        "lstmNext": 0.4439,
+        "gruNext": 0.4425
+      },
+      {
+        "districtId": "unit-tan-hoa-dd92",
+        "districtName": "Tân Hòa",
+        "latestActual": 0.1776,
+        "lstmNext": 0.1676,
+        "gruNext": 0.1668
+      },
+      {
+        "districtId": "unit-tan-hung-b573",
+        "districtName": "Tân Hưng",
+        "latestActual": 0.313,
+        "lstmNext": 0.2838,
+        "gruNext": 0.2819
+      },
+      {
+        "districtId": "unit-tan-khanh-6840",
+        "districtName": "Tân Khánh",
+        "latestActual": 0.4243,
+        "lstmNext": 0.4201,
+        "gruNext": 0.4186
+      },
+      {
+        "districtId": "unit-tan-my-b001",
+        "districtName": "Tân Mỹ",
+        "latestActual": 0.3693,
+        "lstmNext": 0.3451,
+        "gruNext": 0.3435
+      },
+      {
+        "districtId": "unit-tan-phu-ac81",
+        "districtName": "Tân Phú",
+        "latestActual": 0.1768,
+        "lstmNext": 0.1652,
+        "gruNext": 0.1639
+      },
+      {
+        "districtId": "unit-tan-phuoc-03cf",
+        "districtName": "Tân Phước",
+        "latestActual": 0.4148,
+        "lstmNext": 0.3062,
+        "gruNext": 0.2963
+      },
+      {
+        "districtId": "unit-tan-son-a57d",
+        "districtName": "Tân Sơn",
+        "latestActual": 0.4627,
+        "lstmNext": 0.3561,
+        "gruNext": 0.3548
+      },
+      {
+        "districtId": "unit-tan-son-hoa-f778",
+        "districtName": "Tân Sơn Hòa",
+        "latestActual": 0.2399,
+        "lstmNext": 0.2208,
+        "gruNext": 0.2192
+      },
+      {
+        "districtId": "unit-tan-son-nhat-a065",
+        "districtName": "Tân Sơn Nhất",
+        "latestActual": 0.1909,
+        "lstmNext": 0.1831,
+        "gruNext": 0.1824
+      },
+      {
+        "districtId": "unit-tan-son-nhi-d034",
+        "districtName": "Tân Sơn Nhì",
+        "latestActual": 0.2049,
+        "lstmNext": 0.1926,
+        "gruNext": 0.1912
+      },
+      {
+        "districtId": "unit-tan-tao-5d25",
+        "districtName": "Tân Tạo",
+        "latestActual": 0.4402,
+        "lstmNext": 0.4161,
+        "gruNext": 0.4126
+      },
+      {
+        "districtId": "unit-tan-thanh-3d86",
+        "districtName": "Tân Thành",
+        "latestActual": 0.7053,
+        "lstmNext": 0.595,
+        "gruNext": 0.5862
+      },
+      {
+        "districtId": "unit-tan-thoi-hiep-2f06",
+        "districtName": "Tân Thới Hiệp",
+        "latestActual": 0.2769,
+        "lstmNext": 0.2684,
+        "gruNext": 0.2675
+      },
+      {
+        "districtId": "unit-tan-thuan-2e01",
+        "districtName": "Tân Thuận",
+        "latestActual": 0.1916,
+        "lstmNext": 0.194,
+        "gruNext": 0.1928
+      },
+      {
+        "districtId": "unit-tan-uyen-9eb1",
+        "districtName": "Tân Uyên",
+        "latestActual": 0.6124,
+        "lstmNext": 0.5512,
+        "gruNext": 0.5497
+      },
+      {
+        "districtId": "unit-tang-nhon-phu-1317",
+        "districtName": "Tăng Nhơn Phú",
+        "latestActual": 0.4301,
+        "lstmNext": 0.3631,
+        "gruNext": 0.3583
+      },
+      {
+        "districtId": "unit-tay-nam-b25e",
+        "districtName": "Tây Nam",
+        "latestActual": 0.7023,
+        "lstmNext": 0.6395,
+        "gruNext": 0.6381
+      },
+      {
+        "districtId": "unit-tay-thanh-3a9c",
+        "districtName": "Tây Thạnh",
+        "latestActual": 0.2965,
+        "lstmNext": 0.2758,
+        "gruNext": 0.2744
+      },
+      {
+        "districtId": "unit-thanh-my-tay-249e",
+        "districtName": "Thạnh Mỹ Tây",
+        "latestActual": 0.1997,
+        "lstmNext": 0.1955,
+        "gruNext": 0.1938
+      },
+      {
+        "districtId": "unit-thoi-an-dddc",
+        "districtName": "Thới An",
+        "latestActual": 0.436,
+        "lstmNext": 0.436,
+        "gruNext": 0.4351
+      },
+      {
+        "districtId": "unit-thoi-hoa-c664",
+        "districtName": "Thới Hòa",
+        "latestActual": 0.5082,
+        "lstmNext": 0.4259,
+        "gruNext": 0.4204
+      },
+      {
+        "districtId": "unit-thong-tay-hoi-a8c4",
+        "districtName": "Thông Tây Hội",
+        "latestActual": 0.2073,
+        "lstmNext": 0.2047,
+        "gruNext": 0.2041
+      },
+      {
+        "districtId": "unit-thu-dau-mot-7ea1",
+        "districtName": "Thủ Dầu Một",
+        "latestActual": 0.4204,
+        "lstmNext": 0.3993,
+        "gruNext": 0.3977
+      },
+      {
+        "districtId": "unit-thu-duc-5fde",
+        "districtName": "Thủ Đức",
+        "latestActual": 0.2807,
+        "lstmNext": 0.2772,
+        "gruNext": 0.2764
+      },
+      {
+        "districtId": "unit-thuan-an-c0cb",
+        "districtName": "Thuận An",
+        "latestActual": 0.5043,
+        "lstmNext": 0.5099,
+        "gruNext": 0.5073
+      },
+      {
+        "districtId": "unit-thuan-giao-d21b",
+        "districtName": "Thuận Giao",
+        "latestActual": 0.3468,
+        "lstmNext": 0.3155,
+        "gruNext": 0.3139
+      },
+      {
+        "districtId": "unit-trung-my-tay-e473",
+        "districtName": "Trung Mỹ Tây",
+        "latestActual": 0.3234,
+        "lstmNext": 0.3067,
+        "gruNext": 0.3054
+      },
+      {
+        "districtId": "unit-vinh-hoi-ab98",
+        "districtName": "Vĩnh Hội",
+        "latestActual": 0.2458,
+        "lstmNext": 0.2038,
+        "gruNext": 0.2001
+      },
+      {
+        "districtId": "unit-vinh-tan-f7b0",
+        "districtName": "Vĩnh Tân",
+        "latestActual": 0.6082,
+        "lstmNext": 0.5433,
+        "gruNext": 0.5413
+      },
+      {
+        "districtId": "unit-vung-tau-2473",
+        "districtName": "Vũng Tàu",
+        "latestActual": 0.4333,
+        "lstmNext": 0.3346,
+        "gruNext": 0.3268
+      },
+      {
+        "districtId": "unit-vuon-lai-752c",
+        "districtName": "Vườn Lài",
+        "latestActual": 0.1899,
+        "lstmNext": 0.1889,
+        "gruNext": 0.1882
+      },
+      {
+        "districtId": "unit-xom-chieu-d180",
+        "districtName": "Xóm Chiếu",
+        "latestActual": 0.1192,
+        "lstmNext": 0.1216,
+        "gruNext": 0.1203
+      },
+      {
+        "districtId": "unit-xuan-hoa-9fc7",
+        "districtName": "Xuân Hòa",
+        "latestActual": 0.2577,
+        "lstmNext": 0.2479,
+        "gruNext": 0.2466
+      },
+      {
+        "districtId": "unit-an-long-a605",
+        "districtName": "An Long",
+        "latestActual": 0.7425,
+        "lstmNext": 0.6913,
+        "gruNext": 0.6904
+      },
+      {
+        "districtId": "unit-an-nhon-tay-54fa",
+        "districtName": "An Nhơn Tây",
+        "latestActual": 0.7179,
+        "lstmNext": 0.6223,
+        "gruNext": 0.6207
+      },
+      {
+        "districtId": "unit-an-thoi-dong-6eb9",
+        "districtName": "An Thới Đông",
+        "latestActual": 0.4336,
+        "lstmNext": 0.4193,
+        "gruNext": 0.4167
+      },
+      {
+        "districtId": "unit-ba-diem-2141",
+        "districtName": "Bà Điểm",
+        "latestActual": 0.4911,
+        "lstmNext": 0.4647,
+        "gruNext": 0.4628
+      },
+      {
+        "districtId": "unit-bac-tan-uyen-0b6e",
+        "districtName": "Bắc Tân Uyên",
+        "latestActual": 0.7422,
+        "lstmNext": 0.6595,
+        "gruNext": 0.6573
+      },
+      {
+        "districtId": "unit-bau-bang-b52e",
+        "districtName": "Bàu Bàng",
+        "latestActual": 0.6487,
+        "lstmNext": 0.5505,
+        "gruNext": 0.5488
+      },
+      {
+        "districtId": "unit-bau-lam-f82d",
+        "districtName": "Bàu Lâm",
+        "latestActual": 0.7237,
+        "lstmNext": 0.6232,
+        "gruNext": 0.6165
+      },
+      {
+        "districtId": "unit-binh-chanh-4ee3",
+        "districtName": "Bình Chánh",
+        "latestActual": 0.5052,
+        "lstmNext": 0.4625,
+        "gruNext": 0.4574
+      },
+      {
+        "districtId": "unit-binh-chau-8ef9",
+        "districtName": "Bình Châu",
+        "latestActual": 0.707,
+        "lstmNext": 0.6101,
+        "gruNext": 0.6028
+      },
+      {
+        "districtId": "unit-binh-gia-9806",
+        "districtName": "Bình Giã",
+        "latestActual": 0.7316,
+        "lstmNext": 0.5941,
+        "gruNext": 0.5857
+      },
+      {
+        "districtId": "unit-binh-hung-ef0d",
+        "districtName": "Bình Hưng",
+        "latestActual": 0.4972,
+        "lstmNext": 0.4529,
+        "gruNext": 0.4494
+      },
+      {
+        "districtId": "unit-binh-khanh-bce7",
+        "districtName": "Bình Khánh",
+        "latestActual": 0.5342,
+        "lstmNext": 0.5123,
+        "gruNext": 0.5096
+      },
+      {
+        "districtId": "unit-binh-loi-482b",
+        "districtName": "Bình Lợi",
+        "latestActual": 0.6421,
+        "lstmNext": 0.5803,
+        "gruNext": 0.5783
+      },
+      {
+        "districtId": "unit-binh-my-eeb0",
+        "districtName": "Bình Mỹ",
+        "latestActual": 0.576,
+        "lstmNext": 0.5541,
+        "gruNext": 0.5524
+      },
+      {
+        "districtId": "unit-can-gio-4df0",
+        "districtName": "Cần Giờ",
+        "latestActual": 0.6424,
+        "lstmNext": 0.596,
+        "gruNext": 0.5937
+      },
+      {
+        "districtId": "unit-chau-duc-7bf8",
+        "districtName": "Châu Đức",
+        "latestActual": 0.789,
+        "lstmNext": 0.742,
+        "gruNext": 0.7395
+      },
+      {
+        "districtId": "unit-chau-pha-651e",
+        "districtName": "Châu Pha",
+        "latestActual": 0.69,
+        "lstmNext": 0.5427,
+        "gruNext": 0.5299
+      },
+      {
+        "districtId": "unit-cu-chi-45cf",
+        "districtName": "Củ Chi",
+        "latestActual": 0.5017,
+        "lstmNext": 0.5308,
+        "gruNext": 0.5284
+      },
+      {
+        "districtId": "unit-dat-do-73c0",
+        "districtName": "Đất Đỏ",
+        "latestActual": 0.6674,
+        "lstmNext": 0.5855,
+        "gruNext": 0.5748
+      },
+      {
+        "districtId": "unit-dau-tieng-2e3d",
+        "districtName": "Dầu Tiếng",
+        "latestActual": 0.5796,
+        "lstmNext": 0.5247,
+        "gruNext": 0.5213
+      },
+      {
+        "districtId": "unit-dong-thanh-c5db",
+        "districtName": "Đông Thạnh",
+        "latestActual": 0.4804,
+        "lstmNext": 0.4843,
+        "gruNext": 0.4829
+      },
+      {
+        "districtId": "unit-hiep-phuoc-6ac6",
+        "districtName": "Hiệp Phước",
+        "latestActual": 0.4037,
+        "lstmNext": 0.3604,
+        "gruNext": 0.3546
+      },
+      {
+        "districtId": "unit-ho-tram-0f01",
+        "districtName": "Hồ Tràm",
+        "latestActual": 0.6541,
+        "lstmNext": 0.5845,
+        "gruNext": 0.576
+      },
+      {
+        "districtId": "unit-hoa-hiep-bcf0",
+        "districtName": "Hòa Hiệp",
+        "latestActual": 0.7163,
+        "lstmNext": 0.6042,
+        "gruNext": 0.5974
+      },
+      {
+        "districtId": "unit-hoa-hoi-9480",
+        "districtName": "Hòa Hội",
+        "latestActual": 0.7539,
+        "lstmNext": 0.6546,
+        "gruNext": 0.649
+      },
+      {
+        "districtId": "unit-hoc-mon-ebc8",
+        "districtName": "Hóc Môn",
+        "latestActual": 0.4162,
+        "lstmNext": 0.4658,
+        "gruNext": 0.4638
+      },
+      {
+        "districtId": "unit-hung-long-6b18",
+        "districtName": "Hưng Long",
+        "latestActual": 0.5437,
+        "lstmNext": 0.4502,
+        "gruNext": 0.4435
+      },
+      {
+        "districtId": "unit-kim-long-37cc",
+        "districtName": "Kim Long",
+        "latestActual": 0.7296,
+        "lstmNext": 0.6377,
+        "gruNext": 0.6313
+      },
+      {
+        "districtId": "unit-long-dien-0608",
+        "districtName": "Long Điền",
+        "latestActual": 0.4703,
+        "lstmNext": 0.4013,
+        "gruNext": 0.3918
+      },
+      {
+        "districtId": "unit-long-hai-dedd",
+        "districtName": "Long Hải",
+        "latestActual": 0.4793,
+        "lstmNext": 0.3659,
+        "gruNext": 0.3553
+      },
+      {
+        "districtId": "unit-long-hoa-25af",
+        "districtName": "Long Hòa",
+        "latestActual": 0.7732,
+        "lstmNext": 0.6822,
+        "gruNext": 0.6815
+      },
+      {
+        "districtId": "unit-long-son-d85a",
+        "districtName": "Long Sơn",
+        "latestActual": 0.3221,
+        "lstmNext": 0.251,
+        "gruNext": 0.2444
+      },
+      {
+        "districtId": "unit-minh-thanh-891a",
+        "districtName": "Minh Thạnh",
+        "latestActual": 0.6781,
+        "lstmNext": 0.6206,
+        "gruNext": 0.6197
+      },
+      {
+        "districtId": "unit-ngai-giao-6d75",
+        "districtName": "Ngãi Giao",
+        "latestActual": 0.7166,
+        "lstmNext": 0.5748,
+        "gruNext": 0.5659
+      },
+      {
+        "districtId": "unit-nghia-thanh-5086",
+        "districtName": "Nghĩa Thành",
+        "latestActual": 0.6798,
+        "lstmNext": 0.5147,
+        "gruNext": 0.5004
+      },
+      {
+        "districtId": "unit-nha-be-4fa9",
+        "districtName": "Nhà Bè",
+        "latestActual": 0.3389,
+        "lstmNext": 0.3307,
+        "gruNext": 0.3282
+      },
+      {
+        "districtId": "unit-nhuan-duc-8e1c",
+        "districtName": "Nhuận Đức",
+        "latestActual": 0.6928,
+        "lstmNext": 0.59,
+        "gruNext": 0.5894
+      },
+      {
+        "districtId": "unit-phu-giao-2607",
+        "districtName": "Phú Giáo",
+        "latestActual": 0.7426,
+        "lstmNext": 0.684,
+        "gruNext": 0.6831
+      },
+      {
+        "districtId": "unit-phu-hoa-dong-6733",
+        "districtName": "Phú Hòa Đông",
+        "latestActual": 0.537,
+        "lstmNext": 0.5794,
+        "gruNext": 0.5758
+      },
+      {
+        "districtId": "unit-phuoc-hai-df5a",
+        "districtName": "Phước Hải",
+        "latestActual": 0.5522,
+        "lstmNext": 0.4997,
+        "gruNext": 0.4896
+      },
+      {
+        "districtId": "unit-phuoc-hoa-c834",
+        "districtName": "Phước Hòa",
+        "latestActual": 0.7166,
+        "lstmNext": 0.6651,
+        "gruNext": 0.6639
+      },
+      {
+        "districtId": "unit-phuoc-thanh-d7e5",
+        "districtName": "Phước Thành",
+        "latestActual": 0.7434,
+        "lstmNext": 0.6709,
+        "gruNext": 0.6699
+      },
+      {
+        "districtId": "unit-tan-an-hoi-1e83",
+        "districtName": "Tân An Hội",
+        "latestActual": 0.6304,
+        "lstmNext": 0.5728,
+        "gruNext": 0.5709
+      },
+      {
+        "districtId": "unit-tan-nhut-d27e",
+        "districtName": "Tân Nhựt",
+        "latestActual": 0.4871,
+        "lstmNext": 0.4426,
+        "gruNext": 0.4399
+      },
+      {
+        "districtId": "unit-tan-vinh-loc-d12e",
+        "districtName": "Tân Vĩnh Lộc",
+        "latestActual": 0.5243,
+        "lstmNext": 0.4765,
+        "gruNext": 0.4742
+      },
+      {
+        "districtId": "unit-thai-my-4c6f",
+        "districtName": "Thái Mỹ",
+        "latestActual": 0.6826,
+        "lstmNext": 0.6294,
+        "gruNext": 0.6281
+      },
+      {
+        "districtId": "unit-thanh-an-df34",
+        "districtName": "Thanh An",
+        "latestActual": 0.7743,
+        "lstmNext": 0.7032,
+        "gruNext": 0.7019
+      },
+      {
+        "districtId": "unit-thanh-an-68ea",
+        "districtName": "Thạnh An",
+        "latestActual": 0.5458,
+        "lstmNext": 0.499,
+        "gruNext": 0.4968
+      },
+      {
+        "districtId": "unit-thuong-tan-9d26",
+        "districtName": "Thường Tân",
+        "latestActual": 0.7061,
+        "lstmNext": 0.6403,
+        "gruNext": 0.6375
+      },
+      {
+        "districtId": "unit-tru-van-tho-a806",
+        "districtName": "Trừ Văn Thố",
+        "latestActual": 0.6816,
+        "lstmNext": 0.6267,
+        "gruNext": 0.6238
+      },
+      {
+        "districtId": "unit-vinh-loc-41e8",
+        "districtName": "Vĩnh Lộc",
+        "latestActual": 0.5801,
+        "lstmNext": 0.5295,
+        "gruNext": 0.5268
+      },
+      {
+        "districtId": "unit-xuan-son-a07d",
+        "districtName": "Xuân Sơn",
+        "latestActual": 0.7018,
+        "lstmNext": 0.5716,
+        "gruNext": 0.5642
+      },
+      {
+        "districtId": "unit-xuan-thoi-son-24e2",
+        "districtName": "Xuân Thới Sơn",
+        "latestActual": 0.4013,
+        "lstmNext": 0.5874,
+        "gruNext": 0.578
+      },
+      {
+        "districtId": "unit-xuyen-moc-0cad",
+        "districtName": "Xuyên Mộc",
+        "latestActual": 0.7522,
+        "lstmNext": 0.6656,
+        "gruNext": 0.6596
+      },
+      {
+        "districtId": "unit-con-dao-ad00",
+        "districtName": "Côn Đảo",
+        "latestActual": 0.7652,
+        "lstmNext": 0.7068,
+        "gruNext": 0.7015
+      }
+    ],
+    "label": "Dự báo NDVI (LB 4 · 30 Epoch)",
+    "savedAt": "2026-12-03T16:50:09.126Z"
+  },
+  {
     "id": "run-tvdi-1796228670836",
     "targetIndex": "tvdi",
     "createdAt": "2026-12-02T16:24:30.836Z",

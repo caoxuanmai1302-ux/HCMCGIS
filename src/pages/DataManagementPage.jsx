@@ -149,6 +149,11 @@ export function DataManagementPage({
           ? `${computed.years[0]}–${computed.years[computed.years.length - 1]}`
           : String(computed.years[0]);
 
+      const allYearsSandholt =
+        sandholtUpgradedYears.length > 0 &&
+        computed.years.every((y) => sandholtUpgradedYears.includes(y));
+      const tvdiSource = allYearsSandholt ? 'sandholt_pixel' : 'raster_band';
+
       const res = await fetch('/api/datasets/upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -156,9 +161,9 @@ export function DataManagementPage({
           datasetName: customBoundary
             ? `Thống kê Zonal .TIF theo ${customBoundary.fileName} (${yearRangeLabel})`
             : `Thống kê Zonal .TIF (${yearRangeLabel})`,
-          satellite: 'GeoTIFF Landsat GEE (.tif) → Zonal Mean',
+          satellite: 'GeoTIFF Landsat (.tif) → Zonal Mean',
           recomputeStandardTvdi: recomputeStandardTvdi && sandholtUpgradedYears.length === 0,
-          tvdiSource: sandholtUpgradedYears.length > 0 ? 'sandholt_pixel' : 'raster_band',
+          tvdiSource,
           rows: computed.rows,
         }),
       });
@@ -333,10 +338,19 @@ export function DataManagementPage({
                   <td className="py-2.5 px-3 font-medium text-slate-900">{metadata.name}</td>
                   <td
                     className={`py-2.5 px-3 font-medium ${
-                      metadata.sourceMode === 'gee_uploaded' ? 'text-emerald-700' : 'text-amber-700'
+                      metadata.sourceMode === 'historical' || metadata.sourceMode === 'uploaded'
+                        ? 'text-emerald-700'
+                        : 'text-amber-700'
                     }`}
                   >
-                    {metadata.sourceLabel}
+                    <div>{metadata.sourceLabel}</div>
+                    <div className="text-[11px] font-mono text-slate-500">
+                      {metadata.sourceMode === 'historical'
+                        ? 'sourceMode: historical (Lịch sử)'
+                        : metadata.sourceMode === 'uploaded'
+                        ? 'sourceMode: uploaded (Tải lên)'
+                        : 'sourceMode: empty (Chưa nạp)'}
+                    </div>
                   </td>
                   <td className="py-2.5 px-3 font-mono">
                     {metadata.startPeriod} → {metadata.endPeriod}
@@ -521,7 +535,9 @@ export function DataManagementPage({
             onChange={(e) => setCsvRecomputeTvdi(e.target.checked)}
             className="accent-emerald-700"
           />
-          <span>Tính lại cột TVDI chuẩn Sandholt (2002) từ cột LST &amp; NDVI khi nhập CSV</span>
+          <span>
+            Tính lại cột TVDI thực nghiệm theo biên khô – ẩm từ bảng trung bình đơn vị (LST &amp; NDVI) khi nhập CSV
+          </span>
         </label>
 
         <label className="flex flex-col items-center justify-center border border-dashed border-slate-300 rounded-lg p-5 bg-slate-50 hover:bg-slate-100/70 transition-colors cursor-pointer">

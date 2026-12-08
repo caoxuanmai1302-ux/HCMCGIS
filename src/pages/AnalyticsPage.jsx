@@ -54,13 +54,15 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
     const keys = Array.from(map.keys()).sort();
     return keys.map((p) => {
       const list = map.get(p);
-      const meanSel = list.reduce((a, b) => a + b[selectedIndex], 0) / list.length;
-      const meanComp = list.reduce((a, b) => a + b[compareIndex], 0) / list.length;
+      const selVals = list.map((r) => r[selectedIndex]).filter((v) => Number.isFinite(v));
+      const compVals = list.map((r) => r[compareIndex]).filter((v) => Number.isFinite(v));
+      const meanSel = selVals.length ? selVals.reduce((a, b) => a + b, 0) / selVals.length : null;
+      const meanComp = compVals.length ? compVals.reduce((a, b) => a + b, 0) / compVals.length : null;
       return { period: p, valSel: meanSel, valComp: meanComp };
     });
   })();
 
-  const allValues = records.map((r) => r[selectedIndex]);
+  const allValues = records.map((r) => r[selectedIndex]).filter((v) => Number.isFinite(v));
   const statMin = allValues.length ? Math.min(...allValues) : 0;
   const statMax = allValues.length ? Math.max(...allValues) : 0;
   const statMean = allValues.length
@@ -72,7 +74,9 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
     datasets: [
       {
         label: `${meta.code} (${meta.unit || 'chỉ số'})`,
-        data: periodAgg.map((p) => Number(p.valSel.toFixed(meta.decimals))),
+        data: periodAgg.map((p) =>
+          Number.isFinite(p.valSel) ? Number(p.valSel.toFixed(meta.decimals)) : null
+        ),
         borderColor: '#0284c7',
         backgroundColor: 'rgba(2, 132, 199, 0.1)',
         borderWidth: 2,
@@ -81,7 +85,9 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
       },
       {
         label: `${compareMeta.code} (${compareMeta.unit || 'chỉ số'})`,
-        data: periodAgg.map((p) => Number(p.valComp.toFixed(compareMeta.decimals))),
+        data: periodAgg.map((p) =>
+          Number.isFinite(p.valComp) ? Number(p.valComp.toFixed(compareMeta.decimals)) : null
+        ),
         borderColor: '#059669',
         backgroundColor: 'rgba(5, 150, 105, 0.08)',
         borderWidth: 2,
@@ -117,10 +123,17 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
     Number.isFinite(correlation.intercept) &&
     (correlation.scatterPoints?.length ?? 0) > 0;
 
+  const hasEdges =
+    Boolean(correlation?.dryEdge && correlation?.wetEdge) &&
+    Number.isFinite(correlation.dryEdge.slope) &&
+    Number.isFinite(correlation.dryEdge.intercept) &&
+    Number.isFinite(correlation.wetEdge.slope) &&
+    Number.isFinite(correlation.wetEdge.intercept);
+
   const scatterData = {
     datasets: [
       {
-        label: 'Mẫu quan sát (NDVI, LST)',
+        label: 'Mẫu đơn vị hành chính (NDVI, LST)',
         data: (correlation?.scatterPoints ?? []).map((pt) => ({
           x: pt.ndvi,
           y: pt.lst,
@@ -142,8 +155,12 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
               pointRadius: 0,
               showLine: true,
             },
+          ]
+        : []),
+      ...(hasEdges
+        ? [
             {
-              label: 'Biên khô TVDI (Dry Edge)',
+              label: 'Biên khô thực nghiệm cấp đơn vị (Dry Edge)',
               data: [
                 { x: 0.05, y: correlation.dryEdge.intercept + correlation.dryEdge.slope * 0.05 },
                 { x: 0.75, y: correlation.dryEdge.intercept + correlation.dryEdge.slope * 0.75 },
@@ -156,7 +173,7 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
               showLine: true,
             },
             {
-              label: 'Biên ẩm TVDI (Wet Edge)',
+              label: 'Biên ẩm thực nghiệm cấp đơn vị (Wet Edge)',
               data: [
                 { x: 0.05, y: correlation.wetEdge.intercept + correlation.wetEdge.slope * 0.05 },
                 { x: 0.75, y: correlation.wetEdge.intercept + correlation.wetEdge.slope * 0.75 },
@@ -391,22 +408,28 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
                   phản ánh mật độ thảm thực vật cao giúp điều hòa và giảm bức xạ nhiệt bề mặt thông qua quá trình thoát hơi nước.
                 </p>
                 <p>
-                  <strong>2. Không gian khô hạn TVDI:</strong> Đường biên khô{' '}
-                  <span className="font-mono text-xs text-rose-700">
-                    {hasCorrelation
-                      ? `LST_max = ${correlation.dryEdge.intercept.toFixed(2)} + (${correlation.dryEdge.slope.toFixed(2)}) × NDVI`
-                      : '—'}
-                  </span>{' '}
-                  biểu thị trạng thái bốc thoát hơi nước thấp (khô hạn cực đại), trong khi đường biên ẩm{' '}
-                  <span className="font-mono text-xs text-emerald-700">
-                    {hasCorrelation
-                      ? `LST_min = ${correlation.wetEdge.intercept.toFixed(2)} + (${correlation.wetEdge.slope.toFixed(2)}) × NDVI`
-                      : '—'}
-                  </span>{' '}
-                  phản ánh bề mặt đủ ẩm.
+                  <strong>2. Không gian khô hạn TVDI (từ giá trị đơn vị hành chính):</strong>{' '}
+                  {hasEdges ? (
+                    <>
+                      Đường biên khô{' '}
+                      <span className="font-mono text-xs text-rose-700">
+                        {`LST_max = ${correlation.dryEdge.intercept.toFixed(2)} + (${correlation.dryEdge.slope.toFixed(2)}) × NDVI`}
+                      </span>{' '}
+                      biểu thị trạng thái bốc thoát hơi nước thấp, trong khi đường biên ẩm{' '}
+                      <span className="font-mono text-xs text-emerald-700">
+                        {`LST_min = ${correlation.wetEdge.intercept.toFixed(2)} + (${correlation.wetEdge.slope.toFixed(2)}) × NDVI`}
+                      </span>{' '}
+                      phản ánh bề mặt đủ ẩm (ước lượng từ các trung bình cấp phường/xã trong vùng lọc).
+                    </>
+                  ) : (
+                    <span>
+                      {correlation?.edgeReason ||
+                        'Chưa đủ mẫu hoặc dải biến thiên NDVI/LST để ước lượng biên khô – biên ẩm.'}
+                    </span>
+                  )}
                 </p>
                 <p>
-                  <strong>3. Phân hóa theo ranh giới:</strong> Sự khác biệt giữa vùng đô thị hóa cao (NDVI thấp, LST cao) và vùng mảng xanh/nông nghiệp được trích xuất trực tiếp từ bảng dữ liệu Zonal theo ranh giới bạn đã nạp.
+                  <strong>3. Phân hóa &amp; phạm vi chỉ số:</strong> Sự khác biệt giữa vùng đô thị hóa cao (NDVI thấp, LST cao) và vùng mảng xanh được trích xuất từ bảng thống kê Zonal cấp đơn vị hành chính; VCI, TCI và VHI dẫn xuất từ bảng CSV được chuẩn hóa theo cùng kỳ mùa vụ giữa các năm.
                 </p>
               </div>
             </div>

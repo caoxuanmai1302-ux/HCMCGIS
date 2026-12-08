@@ -11,7 +11,6 @@ from .boundary_helper import (
     read_custom_boundary,
     strip_geometry_from_geojson,
 )
-from .gee_client import get_gee_config_status, query_gee_landsat_metadata
 from .indices import classify_index_value
 from .store import store
 
@@ -150,16 +149,11 @@ class GeeCacheManager:
         )
 
     def get_status(self) -> dict:
-        gee = get_gee_config_status()
         entries = sorted(self.manifest.values(), key=lambda x: (x["year"], x["index"]))
         return {
             "entries": entries,
-            "geeConfigured": gee["configured"],
-            "geeStatusMessage": (
-                f"Đã kết nối GEE Project: {gee['projectId']}"
-                if gee["configured"]
-                else gee.get("reason") or "Chưa kết nối GEE Service Account"
-            ),
+            "geeConfigured": False,
+            "geeStatusMessage": "Hệ thống hoạt động hoàn toàn từ dữ liệu .TIF và CSV cục bộ (không gửi request đến Google Earth Engine).",
         }
 
     def clear_cache(self, year: Optional[int] = None) -> dict:
@@ -188,7 +182,7 @@ class GeeCacheManager:
 
         active_records = [r for r in store.get_records() if r.get("year") == year]
         clean_grid = _sanitize_grid(raster_grid)
-        source_label = f"DỮ LIỆU GEE (.TIF) · Cache Server ({clean_grid['fileName']})"
+        source_label = f"DỮ LIỆU TẢI LÊN (.TIF) · Cache Server ({clean_grid['fileName']})"
 
         custom_boundary = read_custom_boundary()
         if custom_boundary:
@@ -217,7 +211,7 @@ class GeeCacheManager:
         geojson = {
             "type": "FeatureCollection",
             "metadata": {
-                "sourceMode": "gee_uploaded",
+                "sourceMode": "uploaded",
                 "sourceLabel": source_label,
                 "period": str(year),
                 "mode": "historical",
@@ -289,9 +283,17 @@ class GeeCacheManager:
             else:
                 response_geojson = hydrate_geometry_into_geojson(response_geojson, custom_boundary)
 
+            gj_meta = dict(response_geojson.get("metadata") or {})
+            gj_meta["sourceMode"] = "historical"
+            gj_meta["mode"] = "historical"
+            if not gj_meta.get("sourceLabel"):
+                gj_meta["sourceLabel"] = cached["meta"]["sourceLabel"]
+            response_geojson = {**response_geojson, "metadata": gj_meta}
+
             return {
                 "source": cached["meta"]["source"],
                 "sourceLabel": cached["meta"]["sourceLabel"],
+                "sourceMode": "historical",
                 "year": year,
                 "index": index,
                 "cachedAt": cached["meta"]["cachedAt"],
@@ -299,24 +301,18 @@ class GeeCacheManager:
                 "rasterGrid": _sanitize_grid(cached.get("rasterGrid")),
             }
 
-        gee_live = None
-        if os.environ.get("GEE_LIVE_METADATA", "").strip().lower() == "true":
-            try:
-                gee_live = query_gee_landsat_metadata(year, index)
-            except Exception:
-                gee_live = None
-
         year_records = [r for r in store.get_records() if r.get("year") == year]
         active_meta = store.get_metadata()
-        source = "gee_uploaded" if year_records else "empty"
+        raw_store_mode = active_meta.get("sourceMode") or "empty"
+        if raw_store_mode in ("gee_uploaded", "gee_live", "demo"):
+            raw_store_mode = "historical"
+        source_mode = raw_store_mode if year_records else "empty"
+        source = source_mode
         source_label = (
             active_meta["sourceLabel"]
             if year_records
             else f"Chưa có dữ liệu .TIF hoặc CSV cho năm {year}"
         )
-        if gee_live and gee_live.get("ok"):
-            source = "gee_live"
-            source_label = f"Dữ liệu GEE ({gee_live['message']})"
 
         custom_boundary = read_custom_boundary()
         features = (
@@ -335,7 +331,7 @@ class GeeCacheManager:
         geojson = {
             "type": "FeatureCollection",
             "metadata": {
-                "sourceMode": "gee_uploaded" if year_records else "empty",
+                "sourceMode": source_mode,
                 "sourceLabel": source_label,
                 "period": str(year),
                 "mode": "historical",
@@ -346,6 +342,7 @@ class GeeCacheManager:
         return {
             "source": source,
             "sourceLabel": source_label,
+            "sourceMode": source_mode,
             "year": year,
             "index": index,
             "cachedAt": datetime.now(timezone.utc).isoformat(),

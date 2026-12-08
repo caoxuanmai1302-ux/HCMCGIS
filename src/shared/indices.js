@@ -75,7 +75,7 @@ export const INDEX_METADATA = {
     visMax: 1,
     decimals: 3,
     description:
-      'Đánh giá độ ẩm bề mặt và nguy cơ khô hạn dựa trên không gian tam giác/hình thang LST–NDVI (Sandholt et al., 2002).',
+      'Đánh giá độ ẩm bề mặt dựa trên không gian LST–NDVI (Sandholt et al., 2002). Chỉ đạt chuẩn Sandholt khi ước lượng biên từ tập pixel GeoTIFF; nếu tính từ bảng CSV trung bình đơn vị hành chính, giá trị chỉ mang tính thực nghiệm cấp đơn vị.',
     formulaText: 'TVDI = (LST − LST_min(NDVI)) / (LST_max(NDVI) − LST_min(NDVI))',
     geePalette: [
       '#066b00',
@@ -107,8 +107,8 @@ export const INDEX_METADATA = {
     visMax: 100,
     decimals: 1,
     description:
-      'Chuẩn hóa biến động NDVI tại từng điểm ảnh/khu vực so với biên độ lịch sử 2017–2026 (Kogan, 1995).',
-    formulaText: 'VCI = 100 × (NDVI − NDVI_min) / (NDVI_max − NDVI_min)',
+      'Chuẩn hóa biến động NDVI theo cùng kỳ mùa vụ giữa các năm (≥ 2 năm) cho từng đơn vị hành chính (hoặc theo điểm ảnh từ GeoTIFF) (Kogan, 1995).',
+    formulaText: 'VCI = 100 × (NDVI − NDVI_min(đơn vị, kỳ)) / (NDVI_max − NDVI_min)',
     geePalette: [
       '#FF0000',
       '#FF7F00',
@@ -139,8 +139,8 @@ export const INDEX_METADATA = {
     visMax: 100,
     decimals: 1,
     description:
-      'Phản ánh áp lực nhiệt độ bề mặt so với cực trị lịch sử; TCI càng thấp cho thấy stress nhiệt càng cao (Kogan, 1995).',
-    formulaText: 'TCI = 100 × (LST_max − LST) / (LST_max − LST_min)',
+      'Phản ánh áp lực nhiệt độ bề mặt chuẩn hóa theo cùng kỳ mùa vụ giữa các năm (≥ 2 năm) ở cấp đơn vị hành chính hoặc từ band GeoTIFF; TCI thấp biểu thị stress nhiệt cao (Kogan, 1995).',
+    formulaText: 'TCI = 100 × (LST_max(đơn vị, kỳ) − LST) / (LST_max − LST_min)',
     geePalette: [
       '#FF0000',
       '#FF6600',
@@ -171,7 +171,7 @@ export const INDEX_METADATA = {
     visMax: 100,
     decimals: 1,
     description:
-      'Chỉ số tổng hợp đánh giá sức khỏe thực vật và hạn hán nông nghiệp từ VCI và TCI với trọng số α = 0.5.',
+      'Chỉ số tổng hợp đánh giá sức khỏe thực vật và hạn hán từ VCI và TCI theo cùng đơn vị hành chính và kỳ mùa vụ (trọng số α = 0.5).',
     formulaText: 'VHI = 0.5 × VCI + 0.5 × TCI',
     geePalette: [
       '#ff0000',
@@ -194,6 +194,7 @@ export const INDEX_METADATA = {
 };
 
 export function classifyIndexValue(key, value) {
+  if (!Number.isFinite(value)) return 'Chưa có dữ liệu';
   switch (key) {
     case 'lst':
       if (value < 27) return 'Mát (< 27°C)';
@@ -277,139 +278,4 @@ export function getRgbForIndex(key, value, customMin, customMax) {
 export function getColorForIndex(key, value) {
   const [r, g, b] = getRgbForIndex(key, value);
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
-}
-
-export function fitLinearRegression(xs, ys) {
-  const n = Math.min(xs.length, ys.length);
-  if (n < 2) {
-    return { slope: 0, intercept: ys[0] ?? 0, pearsonR: 0, rSquared: 0 };
-  }
-
-  let sumX = 0;
-  let sumY = 0;
-  for (let i = 0; i < n; i++) {
-    sumX += xs[i];
-    sumY += ys[i];
-  }
-  const meanX = sumX / n;
-  const meanY = sumY / n;
-
-  let num = 0;
-  let denX = 0;
-  let denY = 0;
-  for (let i = 0; i < n; i++) {
-    const dx = xs[i] - meanX;
-    const dy = ys[i] - meanY;
-    num += dx * dy;
-    denX += dx * dx;
-    denY += dy * dy;
-  }
-
-  const slope = denX === 0 ? 0 : num / denX;
-  const intercept = meanY - slope * meanX;
-  const pearsonR = denX === 0 || denY === 0 ? 0 : num / Math.sqrt(denX * denY);
-  const rSquared = pearsonR * pearsonR;
-
-  return { slope, intercept, pearsonR, rSquared };
-}
-
-export function fitTvdiEdges(points) {
-  if (points.length < 6) {
-    return {
-      dryEdge: { slope: -12.5, intercept: 40.5 },
-      wetEdge: { slope: -1.8, intercept: 25.2 },
-    };
-  }
-
-  const binCount = 8;
-  const minNdvi = Math.min(...points.map((p) => p.ndvi));
-  const maxNdvi = Math.max(...points.map((p) => p.ndvi));
-  const step = Math.max((maxNdvi - minNdvi) / binCount, 0.02);
-
-  const dryX = [];
-  const dryY = [];
-  const wetX = [];
-  const wetY = [];
-
-  for (let b = 0; b < binCount; b++) {
-    const lo = minNdvi + b * step;
-    const hi = lo + step + (b === binCount - 1 ? 0.001 : 0);
-    const inBin = points.filter((p) => p.ndvi >= lo && p.ndvi < hi);
-    if (inBin.length >= 2) {
-      inBin.sort((a, b) => a.lst - b.lst);
-      const lowIdx = Math.max(0, Math.floor(inBin.length * 0.05));
-      const highIdx = Math.min(inBin.length - 1, Math.ceil(inBin.length * 0.95) - 1);
-      wetX.push(inBin[lowIdx].ndvi);
-      wetY.push(inBin[lowIdx].lst);
-      dryX.push(inBin[highIdx].ndvi);
-      dryY.push(inBin[highIdx].lst);
-    }
-  }
-
-  if (dryX.length < 3 || wetX.length < 3) {
-    return {
-      dryEdge: { slope: -12.5, intercept: 40.5 },
-      wetEdge: { slope: -1.8, intercept: 25.2 },
-    };
-  }
-
-  const dryReg = fitLinearRegression(dryX, dryY);
-  const wetReg = fitLinearRegression(wetX, wetY);
-
-  return {
-    dryEdge: { slope: Number(dryReg.slope.toFixed(4)), intercept: Number(dryReg.intercept.toFixed(4)) },
-    wetEdge: { slope: Number(wetReg.slope.toFixed(4)), intercept: Number(wetReg.intercept.toFixed(4)) },
-  };
-}
-
-export function computeDerivedEnvironmentalIndices(rawRecords) {
-  if (rawRecords.length === 0) return [];
-
-  const { dryEdge, wetEdge } = fitTvdiEdges(
-    rawRecords.map((r) => ({ ndvi: r.ndvi, lst: r.lst }))
-  );
-
-  const districtExtremes = new Map();
-
-  for (const r of rawRecords) {
-    const cur = districtExtremes.get(r.districtId);
-    if (!cur) {
-      districtExtremes.set(r.districtId, {
-        ndviMin: r.ndvi,
-        ndviMax: r.ndvi,
-        lstMin: r.lst,
-        lstMax: r.lst,
-      });
-    } else {
-      cur.ndviMin = Math.min(cur.ndviMin, r.ndvi);
-      cur.ndviMax = Math.max(cur.ndviMax, r.ndvi);
-      cur.lstMin = Math.min(cur.lstMin, r.lst);
-      cur.lstMax = Math.max(cur.lstMax, r.lst);
-    }
-  }
-
-  return rawRecords.map((r) => {
-    const ext = districtExtremes.get(r.districtId);
-    const lstMaxEdge = dryEdge.intercept + dryEdge.slope * r.ndvi;
-    const lstMinEdge = wetEdge.intercept + wetEdge.slope * r.ndvi;
-    const edgeSpan = Math.max(lstMaxEdge - lstMinEdge, 0.5);
-
-    const computedTvdi = Math.min(1, Math.max(0, (r.lst - lstMinEdge) / edgeSpan));
-    const ndviSpan = Math.max(ext.ndviMax - ext.ndviMin, 0.02);
-    const lstSpan = Math.max(ext.lstMax - ext.lstMin, 0.5);
-
-    const computedVci = Math.min(100, Math.max(0, (100 * (r.ndvi - ext.ndviMin)) / ndviSpan));
-    const computedTci = Math.min(100, Math.max(0, (100 * (ext.lstMax - r.lst)) / lstSpan));
-    const computedVhi = 0.5 * computedVci + 0.5 * computedTci;
-
-    return {
-      ...r,
-      lst: Number(r.lst.toFixed(2)),
-      ndvi: Number(r.ndvi.toFixed(4)),
-      tvdi: Number((r.tvdi ?? computedTvdi).toFixed(4)),
-      vci: Number((r.vci ?? computedVci).toFixed(2)),
-      tci: Number((r.tci ?? computedTci).toFixed(2)),
-      vhi: Number((r.vhi ?? computedVhi).toFixed(2)),
-    };
-  });
 }

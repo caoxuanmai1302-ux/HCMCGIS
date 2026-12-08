@@ -27,7 +27,7 @@ export function MethodologyPage() {
           <div>
             <h2 className="font-semibold text-slate-900 mb-1.5">Nguồn dữ liệu vệ tinh</h2>
             <p>
-              Ảnh vệ tinh <strong>Landsat 8 OLI/TIRS</strong> và <strong>Landsat 9 OLI-2/TIRS-2</strong> Collection 2 Level 2 (độ phân giải 30m), lọc mây bằng bitmask <span className="font-mono">QA_PIXEL</span> trên Google Earth Engine.
+              Ảnh vệ tinh <strong>Landsat 8 OLI/TIRS</strong> và <strong>Landsat 9 OLI-2/TIRS-2</strong> Collection 2 Level 2 (độ phân giải 30m), đã tiền xử lý lọc mây <span className="font-mono">QA_PIXEL</span> từ GEE sang định dạng <span className="font-mono">.TIF</span> / <span className="font-mono">.CSV</span> cục bộ (hệ thống không gửi request trực tiếp tới GEE API).
             </p>
           </div>
         </div>
@@ -90,7 +90,7 @@ export function MethodologyPage() {
               <strong>So sánh đa thời gian:</strong> Bật chế độ <em>So sánh 2 năm</em> (kéo thanh trượt hoặc xem song song) để đối chiếu trực quan mức độ thay đổi nhiệt độ, thảm xanh và khô hạn giữa hai thời điểm.
             </li>
             <li>
-              <strong>Phân tích tương quan:</strong> Theo dõi xu hướng biến động dài hạn toàn thành phố và từng khu vực, kết hợp biểu đồ phân tán <span className="font-mono">LST – NDVI</span> với đường biên khô và biên ẩm chuẩn Sandholt (2002).
+              <strong>Phân tích tương quan:</strong> Theo dõi xu hướng biến động dài hạn toàn thành phố và từng khu vực, kết hợp biểu đồ phân tán <span className="font-mono">LST – NDVI</span> với biên khô – biên ẩm thực nghiệm ước lượng từ giá trị cấp đơn vị hành chính (phân biệt rõ với TVDI chuẩn Sandholt tính ở cấp pixel trên ảnh GeoTIFF, và VCI/TCI/VHI chuẩn hóa theo cùng kỳ mùa vụ cấp phường/xã).
             </li>
             <li>
               <strong>Dự báo xu hướng:</strong> Quan sát kết quả dự báo chuỗi thời gian và phân bố không gian từ hai mô hình học sâu <span className="font-mono">LSTM</span> &amp; <span className="font-mono">GRU</span> để hỗ trợ đánh giá nguy cơ đảo nhiệt đô thị và khô hạn.

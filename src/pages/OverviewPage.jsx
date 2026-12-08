@@ -147,10 +147,19 @@ export function OverviewPage({
         </div>
 
         <div className="mt-4 pt-3 border-t border-slate-100 text-xs flex flex-wrap items-center justify-between gap-2 text-slate-600">
-          <span>
-            <strong className="text-slate-800">Nguồn dữ liệu:</strong> {overview.sourceLabel}
+          <span className="flex flex-wrap items-center gap-2">
+            <span>
+              <strong className="text-slate-800">Nguồn dữ liệu:</strong> {overview.sourceLabel}
+            </span>
+            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+              {overview.sourceMode === 'historical'
+                ? 'Lịch sử (historical)'
+                : overview.sourceMode === 'uploaded'
+                ? 'Tải lên (uploaded)'
+                : 'Chưa nạp (empty)'}
+            </span>
           </span>
-          {overview.sourceMode !== 'gee_uploaded' && (
+          {overview.sourceMode === 'empty' && (
             <button
               type="button"
               onClick={() => onNavigate('data')}
