@@ -15,7 +15,6 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WebGisMapPage } from './pages/WebGisMapPage';
 import {
-  clearBoundaryFromDb,
   loadAllRasterLayersFromDb,
   loadBoundaryFromDb,
   saveBoundaryToDb,
@@ -58,7 +57,6 @@ export default function App() {
   const [savedForecasts, setSavedForecasts] = useState([]);
   const [rasters, setRasters] = useState([]);
   const [customBoundary, setCustomBoundary] = useState(null);
-  const [boundaryLoaded, setBoundaryLoaded] = useState(false);
   const [layersLoaded, setLayersLoaded] = useState(false);
 
   const [overviewLayer, setOverviewLayer] = useState('lst');
@@ -250,38 +248,7 @@ export default function App() {
       .catch(async () => {
         const localBoundary = await loadBoundaryFromDb().catch(() => null);
         if (localBoundary) setCustomBoundary(localBoundary);
-      })
-      .finally(() => {
-        setBoundaryLoaded(true);
       });
-  }, [loadCoreData]);
-
-  const handleSaveBoundary = useCallback(
-    async (payload) => {
-      await saveBoundaryToDb(payload).catch(() => {});
-      const res = await fetch('/api/boundary', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => null);
-        throw new Error(err?.message || 'Không thể lưu ranh giới Shapefile lên máy chủ.');
-      }
-      const json = await res.json();
-      setCustomBoundary(json.saved);
-      setSpatialRevision((r) => r + 1);
-      await loadCoreData();
-    },
-    [loadCoreData]
-  );
-
-  const handleClearBoundary = useCallback(async () => {
-    await clearBoundaryFromDb().catch(() => {});
-    await fetch('/api/boundary', { method: 'DELETE' });
-    setCustomBoundary(null);
-    setSpatialRevision((r) => r + 1);
-    await loadCoreData();
   }, [loadCoreData]);
 
   useEffect(() => {
@@ -611,9 +578,7 @@ export default function App() {
               cacheEntries={cacheEntries}
               onCacheUpdated={loadCacheStatus}
               customBoundary={customBoundary}
-              boundaryLoaded={boundaryLoaded}
               layersLoaded={layersLoaded}
-              onSaveBoundary={handleSaveBoundary}
               readOnlyViewer={isViewerOnly}
               records={allRecords}
               showYearChart={showMapChartModal}
@@ -698,7 +663,6 @@ export default function App() {
                   rasters={rasters}
                   cacheEntries={cacheEntries}
                   customBoundary={customBoundary}
-                  boundaryLoaded={boundaryLoaded}
                   districtFeatures={mapGeoJson?.features ?? overviewGeoJson?.features ?? []}
                   appConfig={appConfig}
                   onUpdateAppConfig={async (nextCfg) => {
@@ -724,8 +688,6 @@ export default function App() {
                     setSpatialRevision((r) => r + 1);
                     loadCacheStatus();
                   }}
-                  onSaveBoundary={handleSaveBoundary}
-                  onClearBoundary={handleClearBoundary}
                   onDatasetUpdated={async () => {
                     setSpatialRevision((r) => r + 1);
                     await loadCoreData();

@@ -1,4 +1,4 @@
-import { Calculator, Download, EyeOff, FileSpreadsheet, FileUp, FolderOpen, Play, Trash2, Upload } from 'lucide-react';
+import { Calculator, Download, EyeOff, FileSpreadsheet, FolderOpen, Play, Trash2, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { GeoTiffUploadPanel } from '../components/GeoTiffUploadPanel';
 import { parseGeeCsv } from '../services/csvParser';
@@ -8,7 +8,6 @@ import {
   upgradeAllLayersWithStandardTvdi,
 } from '../services/geotiffProcessor';
 import { saveRasterLayersToDb } from '../services/rasterStore';
-import { parseBoundaryArchiveFile } from '../services/shapefileProcessor';
 
 export function DataManagementPage({
   metadata,
@@ -17,11 +16,8 @@ export function DataManagementPage({
   rasters,
   cacheEntries,
   customBoundary,
-  boundaryLoaded = true,
   districtFeatures,
   onRastersChanged,
-  onSaveBoundary,
-  onClearBoundary,
   onDatasetUpdated,
   appConfig = { hideDataManagement: false },
   onUpdateAppConfig = null,
@@ -35,7 +31,6 @@ export function DataManagementPage({
   const [recomputeStandardTvdi, setRecomputeStandardTvdi] = useState(true);
   const [csvRecomputeTvdi, setCsvRecomputeTvdi] = useState(false);
   const [computeStatus, setComputeStatus] = useState(null);
-  const [boundaryBusy, setBoundaryBusy] = useState(false);
 
   const [savedCsvFiles, setSavedCsvFiles] = useState([]);
   const [savedPredFiles, setSavedPredFiles] = useState([]);
@@ -122,7 +117,7 @@ export function DataManagementPage({
           : districtFeatures;
 
       if (!targetFeatures || targetFeatures.length === 0) {
-        throw new Error('Chưa có file ranh giới Shapefile (.zip). Hãy nạp ranh giới trước khi trích xuất CSV.');
+        throw new Error('Không tìm thấy dữ liệu ranh giới hành chính để trích xuất CSV.');
       }
 
       let sandholtUpgradedYears = [];
@@ -140,7 +135,7 @@ export function DataManagementPage({
       const computed = computeZonalStatsTableFromRasters(workingLayers, targetFeatures);
       if (computed.rows.length === 0) {
         throw new Error(
-          'Không trích xuất được pixel hợp lệ nào nằm trong ranh giới đã chọn. Hãy kiểm tra lại hệ tọa độ của .TIF và Shapefile.'
+          'Không trích xuất được pixel hợp lệ nào nằm trong ranh giới hành chính. Hãy kiểm tra lại hệ tọa độ của ảnh .TIF.'
         );
       }
 
@@ -158,9 +153,7 @@ export function DataManagementPage({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          datasetName: customBoundary
-            ? `Thống kê Zonal .TIF theo ${customBoundary.fileName} (${yearRangeLabel})`
-            : `Thống kê Zonal .TIF (${yearRangeLabel})`,
+          datasetName: `Thống kê Zonal .TIF TP.HCM (${yearRangeLabel})`,
           satellite: 'GeoTIFF Landsat (.tif) → Zonal Mean',
           recomputeStandardTvdi: recomputeStandardTvdi && sandholtUpgradedYears.length === 0,
           tvdiSource,
@@ -192,27 +185,6 @@ export function DataManagementPage({
       });
     } finally {
       setComputingCsv(false);
-    }
-  }
-
-  async function handleBoundaryUpload(file) {
-    if (!file) return;
-    setBoundaryBusy(true);
-    setComputeStatus(null);
-    try {
-      const parsed = await parseBoundaryArchiveFile(file);
-      await onSaveBoundary(parsed);
-      setComputeStatus({
-        type: 'success',
-        text: `Đã lưu ranh giới ${parsed.fileName} (${parsed.featureCount} vùng).`,
-      });
-    } catch (err) {
-      setComputeStatus({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Không thể đọc file Shapefile .zip.',
-      });
-    } finally {
-      setBoundaryBusy(false);
     }
   }
 
@@ -297,9 +269,6 @@ export function DataManagementPage({
             <h1 className="text-lg font-semibold text-slate-900">
               Quản lý dữ liệu ảnh GeoTIFF (.tif) &amp; Bảng thống kê CSV
             </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Tính toán tự động bảng thống kê CSV trực tiếp từ các lớp .TIF đã nạp theo ranh giới của bạn, lưu vĩnh viễn vào hệ thống và xuất file CSV.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -344,13 +313,6 @@ export function DataManagementPage({
                     }`}
                   >
                     <div>{metadata.sourceLabel}</div>
-                    <div className="text-[11px] font-mono text-slate-500">
-                      {metadata.sourceMode === 'historical'
-                        ? 'sourceMode: historical (Lịch sử)'
-                        : metadata.sourceMode === 'uploaded'
-                        ? 'sourceMode: uploaded (Tải lên)'
-                        : 'sourceMode: empty (Chưa nạp)'}
-                    </div>
                   </td>
                   <td className="py-2.5 px-3 font-mono">
                     {metadata.startPeriod} → {metadata.endPeriod}
@@ -373,14 +335,10 @@ export function DataManagementPage({
 
       <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1 max-w-3xl">
+          <div>
             <h2 className="text-base font-semibold text-slate-900">
-              Tính &amp; Lưu bảng CSV từ các lớp ảnh .TIF
+              Tính &amp; Lưu bảng CSV từ các lớp ảnh .TIF ({totalAvailableTifKeys} lớp)
             </h2>
-            <p className="text-xs text-slate-600">
-              Tính trực tiếp giá trị trung bình vùng (Zonal Mean) cho 6 chỉ số từ{' '}
-              <strong className="font-mono text-slate-900">{totalAvailableTifKeys} lớp .TIF</strong> đang có và lưu vào hệ thống phục vụ biểu đồ và dự báo LSTM/GRU.
-            </p>
           </div>
 
           <button
@@ -394,63 +352,17 @@ export function DataManagementPage({
           </button>
         </div>
 
-        <label className="flex items-start gap-2.5 p-3 rounded-md bg-emerald-50/60 border border-emerald-200 text-xs text-slate-700 cursor-pointer">
+        <label className="flex items-center gap-2.5 p-3 rounded-md bg-emerald-50/60 border border-emerald-200 text-xs text-slate-700 cursor-pointer">
           <input
             type="checkbox"
             checked={recomputeStandardTvdi}
             onChange={(e) => setRecomputeStandardTvdi(e.target.checked)}
-            className="mt-0.5 accent-emerald-700"
+            className="accent-emerald-700"
           />
-          <span>
-            <strong className="text-slate-900">
-              Tự động tính lại TVDI chuẩn Sandholt (2002) từ biên khô – biên ẩm (LST &amp; NDVI) cấp độ pixel
-            </strong>{' '}
-            thay cho band TVDI chuẩn hóa thô trong ảnh 6-band — cập nhật đồng bộ cả{' '}
-            <strong>lớp bản đồ Raster TVDI</strong> lẫn <strong>bảng thống kê CSV &amp; dự báo</strong>.
+          <span className="font-medium text-slate-900">
+            Tự động tính lại TVDI chuẩn Sandholt (2002) từ biên khô – biên ẩm (LST &amp; NDVI)
           </span>
         </label>
-
-        <div className="pt-2 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="text-xs font-medium text-slate-700">
-              Ranh giới Shapefile (.ZIP / .GeoJSON) đang sử dụng:
-            </div>
-            <div className="text-xs font-mono text-slate-800">
-              {customBoundary
-                ? `${customBoundary.fileName} (${customBoundary.featureCount} đơn vị hành chính)`
-                : boundaryLoaded
-                ? 'Chưa nạp file ranh giới .ZIP — hãy chọn file ranh giới để trích xuất dữ liệu'
-                : 'Đang nạp ranh giới...'}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer">
-              <FileUp className="w-3.5 h-3.5" />
-              <span>{boundaryBusy ? 'Đang đọc...' : customBoundary ? 'Đổi ranh giới .ZIP' : 'Nạp ranh giới .ZIP'}</span>
-              <input
-                type="file"
-                accept=".zip,.geojson,.json"
-                disabled={boundaryBusy}
-                onChange={(e) => {
-                  handleBoundaryUpload(e.target.files?.[0] ?? null);
-                  e.target.value = '';
-                }}
-                className="hidden"
-              />
-            </label>
-            {customBoundary && (
-              <button
-                type="button"
-                onClick={onClearBoundary}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-rose-700 hover:bg-rose-50 rounded cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Gỡ
-              </button>
-            )}
-          </div>
-        </div>
 
         {computeStatus && (
           <div
@@ -479,9 +391,6 @@ export function DataManagementPage({
           <h2 className="text-base font-semibold text-slate-900">
             Quản lý các lớp ảnh GeoTIFF (.tif) theo từng năm
           </h2>
-          <p className="text-xs text-slate-600 mt-1">
-            Xem danh sách các lớp .tif đang lưu hoặc bổ sung thêm file .tif của các năm khác.
-          </p>
         </div>
 
         <GeoTiffUploadPanel
@@ -497,10 +406,6 @@ export function DataManagementPage({
           <h2 className="text-base font-semibold text-slate-900">
             Nhập bảng dữ liệu CSV từ Google Earth Engine (Tùy chọn)
           </h2>
-          <p className="text-xs text-slate-600 mt-1">
-            Nếu bạn muốn chuỗi dữ liệu dày hơn (40 quý 2017-Q1 → 2026-Q4 cho LSTM/GRU), hãy chạy script{' '}
-            <span className="font-mono text-sky-700">/gee/main_hcmc_quarterly_export.js</span> trên Google Earth Engine rồi tải file CSV lên tại đây (hoặc <span className="font-mono text-sky-700">/gee/main_hcmc_export.js</span> theo năm).
-          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -544,9 +449,6 @@ export function DataManagementPage({
           <Upload className="w-5 h-5 text-sky-700 mb-1.5" />
           <span className="text-sm font-medium text-slate-800">
             {uploading ? 'Đang xử lý file CSV...' : 'Chọn file CSV xuất từ Google Earth Engine'}
-          </span>
-          <span className="text-xs text-slate-500 mt-1 font-mono">
-            Cột bắt buộc: districtName, year, quarter (hoặc 0 cho cả năm), lst, ndvi
           </span>
           <input
             type="file"
@@ -633,7 +535,7 @@ export function DataManagementPage({
                 {previewRecords.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-6 px-3 text-center font-sans text-slate-500">
-                      Chưa có bản ghi nào. Hãy nạp ranh giới .ZIP + ảnh .TIF rồi bấm “Tính toán &amp; Lưu CSV vào hệ thống” hoặc tải file CSV lên.
+                      Chưa có bản ghi nào.
                     </td>
                   </tr>
                 ) : (
@@ -671,20 +573,15 @@ export function DataManagementPage({
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-sky-700" />
-                Kho CSV cố định trong source (<code className="font-mono text-sky-700">data/csv/</code>)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Mọi bảng CSV tính từ .TIF hoặc tải lên đều được lưu cố định tại đây để ứng dụng tự nạp khi khởi động (kể cả khi đã ẩn trang Quản lý dữ liệu).
-              </p>
-            </div>
+            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
+              <FolderOpen className="w-4 h-4 text-sky-700" />
+              Kho CSV cố định (<code className="font-mono text-sky-700">data/csv/</code>)
+            </h2>
           </div>
 
           {savedCsvFiles.length === 0 ? (
             <div className="p-3 rounded bg-slate-50 border border-dashed border-slate-200 text-xs text-slate-500">
-              Chưa có file .csv nào trong <code className="font-mono">data/csv/</code>. Hãy tính CSV từ .TIF hoặc tải file CSV lên ở trên.
+              Chưa có file .csv nào trong <code className="font-mono">data/csv/</code>.
             </div>
           ) : (
             <div className="space-y-2 max-h-56 overflow-y-auto">
@@ -740,9 +637,6 @@ export function DataManagementPage({
               <FolderOpen className="w-4 h-4 text-emerald-700" />
               Kho kết quả huấn luyện cố định (<code className="font-mono text-emerald-700">data/predictions/</code>)
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Khi bấm “Lưu dự báo” ở trang Dự báo, hệ thống tự động lưu cả JSON và 2 file CSV kết quả tại đây để người dùng cuối xem ngay.
-            </p>
           </div>
 
           {savedPredFiles.length === 0 ? (
@@ -776,14 +670,11 @@ export function DataManagementPage({
 
       {onUpdateAppConfig && (
         <section className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1 max-w-3xl">
+          <div className="max-w-3xl">
             <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
               <EyeOff className="w-4 h-4 text-slate-700" />
               Chế độ người dùng cuối (Ẩn trang Quản lý dữ liệu)
             </h2>
-            <p className="text-xs text-slate-600">
-              Khi đã lưu xong toàn bộ dữ liệu vào <code className="font-mono">data/csv/</code>, <code className="font-mono">data/geotiff/</code> và <code className="font-mono">data/predictions/</code>, bấm nút bên cạnh để ẩn mục Quản lý dữ liệu và khóa chỉnh sửa (có thể bật lại bằng cách sửa <code className="font-mono">data/app_config.json</code>).
-            </p>
           </div>
           <button
             type="button"

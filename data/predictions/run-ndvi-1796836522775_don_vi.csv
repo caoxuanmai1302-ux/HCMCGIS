@@ -1,0 +1,169 @@
+﻿TargetIndex,DistrictID,DistrictName,LatestActual,LSTM_NextPeriod,GRU_NextPeriod,LSTM_R2_Test,GRU_R2_Test
+NDVI,unit-an-dong-e118,An Đông,0.2315,0.2086,0.2119,0.9876,0.9873
+NDVI,unit-an-hoi-dong-318c,An Hội Đông,0.2467,0.2479,0.2516,0.9876,0.9873
+NDVI,unit-an-hoi-tay-7a11,An Hội Tây,0.2212,0.222,0.2249,0.9876,0.9873
+NDVI,unit-an-khanh-da29,An Khánh,0.3365,0.3477,0.342,0.9876,0.9873
+NDVI,unit-an-lac-0409,An Lạc,0.288,0.2727,0.2756,0.9876,0.9873
+NDVI,unit-an-nhon-d9bb,An Nhơn,0.2949,0.2986,0.3022,0.9876,0.9873
+NDVI,unit-an-phu-c8cd,An Phú,0.303,0.27,0.2738,0.9876,0.9873
+NDVI,unit-an-phu-dong-7b82,An Phú Đông,0.3142,0.3404,0.3427,0.9876,0.9873
+NDVI,unit-ba-ria-55ad,Bà Rịa,0.4027,0.3302,0.3311,0.9876,0.9873
+NDVI,unit-ban-co-81a9,Bàn Cờ,0.1593,0.1524,0.1541,0.9876,0.9873
+NDVI,unit-bay-hien-85b1,Bảy Hiền,0.1926,0.1785,0.1814,0.9876,0.9873
+NDVI,unit-ben-cat-4a6d,Bến Cát,0.7074,0.6258,0.6293,0.9876,0.9873
+NDVI,unit-ben-thanh-d98a,Bến Thành,0.2925,0.2811,0.2843,0.9876,0.9873
+NDVI,unit-binh-co-9298,Bình Cơ,0.6757,0.6514,0.6527,0.9876,0.9873
+NDVI,unit-binh-dong-b6f7,Bình Đông,0.4074,0.3613,0.3642,0.9876,0.9873
+NDVI,unit-binh-duong-82b1,Bình Dương,0.5049,0.4073,0.4098,0.9876,0.9873
+NDVI,unit-binh-hoa-d29c,Bình Hòa,0.3873,0.3286,0.3334,0.9876,0.9873
+NDVI,unit-binh-hung-hoa-19d0,Bình Hưng Hòa,0.2889,0.2522,0.2561,0.9876,0.9873
+NDVI,unit-binh-loi-trung-6c2e,Bình Lợi Trung,0.2231,0.2336,0.2333,0.9876,0.9873
+NDVI,unit-binh-phu-82fa,Bình Phú,0.2632,0.2326,0.2372,0.9876,0.9873
+NDVI,unit-binh-quoi-36a2,Bình Quới,0.3661,0.3895,0.3872,0.9876,0.9873
+NDVI,unit-binh-tan-58ff,Bình Tân,0.3051,0.292,0.2956,0.9876,0.9873
+NDVI,unit-binh-tay-41ff,Bình Tây,0.1504,0.1435,0.1437,0.9876,0.9873
+NDVI,unit-binh-thanh-7ebc,Bình Thạnh,0.1942,0.1964,0.1967,0.9876,0.9873
+NDVI,unit-binh-thoi-9123,Bình Thới,0.2217,0.2135,0.216,0.9876,0.9873
+NDVI,unit-binh-tien-e726,Bình Tiên,0.2034,0.17,0.1734,0.9876,0.9873
+NDVI,unit-binh-tri-dong-b1f1,Bình Trị Đông,0.2019,0.1942,0.1974,0.9876,0.9873
+NDVI,unit-binh-trung-b165,Bình Trưng,0.4279,0.3878,0.3905,0.9876,0.9873
+NDVI,unit-cat-lai-d93e,Cát Lái,0.2428,0.2187,0.2186,0.9876,0.9873
+NDVI,unit-cau-kieu-dad6,Cầu Kiệu,0.1786,0.1625,0.1654,0.9876,0.9873
+NDVI,unit-cau-ong-lanh-baf9,Cầu Ông Lãnh,0.2006,0.1827,0.1853,0.9876,0.9873
+NDVI,unit-chanh-hiep-3a12,Chánh Hiệp,0.5503,0.4967,0.4989,0.9876,0.9873
+NDVI,unit-chanh-hung-5567,Chánh Hưng,0.2009,0.1732,0.1761,0.9876,0.9873
+NDVI,unit-chanh-phu-hoa-f9ee,Chánh Phú Hòa,0.7147,0.6502,0.6535,0.9876,0.9873
+NDVI,unit-cho-lon-9c12,Chợ Lớn,0.2052,0.192,0.1948,0.9876,0.9873
+NDVI,unit-cho-quan-ec9b,Chợ Quán,0.2251,0.1996,0.2015,0.9876,0.9873
+NDVI,unit-di-an-b291,Dĩ An,0.2908,0.2513,0.256,0.9876,0.9873
+NDVI,unit-dien-hong-372a,Diên Hồng,0.2301,0.2122,0.2152,0.9876,0.9873
+NDVI,unit-dong-hoa-163c,Đông Hòa,0.4219,0.3422,0.3463,0.9876,0.9873
+NDVI,unit-dong-hung-thuan-6df9,Đông Hưng Thuận,0.2739,0.254,0.2567,0.9876,0.9873
+NDVI,unit-duc-nhuan-4a56,Đức Nhuận,0.2744,0.2636,0.2654,0.9876,0.9873
+NDVI,unit-gia-dinh-05f3,Gia Định,0.1815,0.1768,0.178,0.9876,0.9873
+NDVI,unit-go-vap-4695,Gò Vấp,0.2251,0.2055,0.2079,0.9876,0.9873
+NDVI,unit-hanh-thong-89e9,Hạnh Thông,0.2391,0.2196,0.222,0.9876,0.9873
+NDVI,unit-hiep-binh-f3d3,Hiệp Bình,0.2891,0.2924,0.2926,0.9876,0.9873
+NDVI,unit-hoa-binh-92e9,Hòa Bình,0.1708,0.1594,0.1609,0.9876,0.9873
+NDVI,unit-hoa-hung-d86e,Hòa Hưng,0.2328,0.2135,0.2173,0.9876,0.9873
+NDVI,unit-hoa-loi-0b9f,Hòa Lợi,0.5842,0.5378,0.5406,0.9876,0.9873
+NDVI,unit-khanh-hoi-bc8c,Khánh Hội,0.1575,0.1413,0.144,0.9876,0.9873
+NDVI,unit-lai-thieu-ef63,Lái Thiêu,0.3927,0.3909,0.3925,0.9876,0.9873
+NDVI,unit-linh-xuan-e17f,Linh Xuân,0.3624,0.3122,0.3163,0.9876,0.9873
+NDVI,unit-long-binh-8756,Long Bình,0.4151,0.3739,0.3755,0.9876,0.9873
+NDVI,unit-long-huong-4162,Long Hương,0.4025,0.3264,0.3266,0.9876,0.9873
+NDVI,unit-long-nguyen-e758,Long Nguyên,0.7138,0.6392,0.6426,0.9876,0.9873
+NDVI,unit-long-phuoc-3107,Long Phước,0.399,0.386,0.3825,0.9876,0.9873
+NDVI,unit-long-truong-99b6,Long Trường,0.4293,0.3765,0.3786,0.9876,0.9873
+NDVI,unit-minh-phung-17ac,Minh Phụng,0.1711,0.1617,0.1642,0.9876,0.9873
+NDVI,unit-nhieu-loc-5d67,Nhiêu Lộc,0.1828,0.1703,0.1724,0.9876,0.9873
+NDVI,unit-phu-an-8c8f,Phú An,0.615,0.5529,0.5558,0.9876,0.9873
+NDVI,unit-phu-dinh-6b50,Phú Định,0.2818,0.2498,0.2516,0.9876,0.9873
+NDVI,unit-phu-lam-8e5e,Phú Lâm,0.2362,0.1912,0.196,0.9876,0.9873
+NDVI,unit-phu-loi-853a,Phú Lợi,0.4638,0.4116,0.415,0.9876,0.9873
+NDVI,unit-phu-my-23aa,Phú Mỹ,0.4003,0.3025,0.3052,0.9876,0.9873
+NDVI,unit-phu-nhuan-e6e9,Phú Nhuận,0.1706,0.1641,0.1659,0.9876,0.9873
+NDVI,unit-phu-thanh-5519,Phú Thạnh,0.179,0.1687,0.1699,0.9876,0.9873
+NDVI,unit-phu-tho-9d2d,Phú Thọ,0.2126,0.2039,0.2078,0.9876,0.9873
+NDVI,unit-phu-tho-hoa-a70e,Phú Thọ Hòa,0.2006,0.1869,0.1893,0.9876,0.9873
+NDVI,unit-phu-thuan-af2c,Phú Thuận,0.0729,0.0862,0.082,0.9876,0.9873
+NDVI,unit-phuoc-long-db4f,Phước Long,0.3879,0.3403,0.3429,0.9876,0.9873
+NDVI,unit-phuoc-thang-aa01,Phước Thắng,0.2611,0.2255,0.2273,0.9876,0.9873
+NDVI,unit-rach-dua-b275,Rạch Dừa,0.25,0.234,0.2332,0.9876,0.9873
+NDVI,unit-sai-gon-8ae6,Sài Gòn,0.2391,0.23,0.231,0.9876,0.9873
+NDVI,unit-tam-binh-6fac,Tam Bình,0.3501,0.3349,0.3377,0.9876,0.9873
+NDVI,unit-tam-long-4f21,Tam Long,0.6346,0.5387,0.5359,0.9876,0.9873
+NDVI,unit-tam-thang-3808,Tam Thắng,0.3651,0.3066,0.3049,0.9876,0.9873
+NDVI,unit-tan-binh-75f8,Tân Bình,0.1894,0.1773,0.1803,0.9876,0.9873
+NDVI,unit-tan-dinh-59e5,Tân Định,0.2289,0.2113,0.2153,0.9876,0.9873
+NDVI,unit-tan-dong-hiep-ee77,Tân Đông Hiệp,0.4331,0.3841,0.3864,0.9876,0.9873
+NDVI,unit-tan-hai-eb1f,Tân Hải,0.53,0.4264,0.4264,0.9876,0.9873
+NDVI,unit-tan-hiep-f275,Tân Hiệp,0.4943,0.4386,0.4416,0.9876,0.9873
+NDVI,unit-tan-hoa-dd92,Tân Hòa,0.1776,0.164,0.1671,0.9876,0.9873
+NDVI,unit-tan-hung-b573,Tân Hưng,0.313,0.2792,0.2824,0.9876,0.9873
+NDVI,unit-tan-khanh-6840,Tân Khánh,0.4243,0.4138,0.4146,0.9876,0.9873
+NDVI,unit-tan-my-b001,Tân Mỹ,0.3693,0.3402,0.3429,0.9876,0.9873
+NDVI,unit-tan-phu-ac81,Tân Phú,0.1768,0.1634,0.165,0.9876,0.9873
+NDVI,unit-tan-phuoc-03cf,Tân Phước,0.4148,0.2996,0.3009,0.9876,0.9873
+NDVI,unit-tan-son-a57d,Tân Sơn,0.4627,0.3531,0.3578,0.9876,0.9873
+NDVI,unit-tan-son-hoa-f778,Tân Sơn Hòa,0.2399,0.2178,0.2208,0.9876,0.9873
+NDVI,unit-tan-son-nhat-a065,Tân Sơn Nhất,0.1909,0.1801,0.1826,0.9876,0.9873
+NDVI,unit-tan-son-nhi-d034,Tân Sơn Nhì,0.2049,0.1898,0.1918,0.9876,0.9873
+NDVI,unit-tan-tao-5d25,Tân Tạo,0.4402,0.4077,0.4095,0.9876,0.9873
+NDVI,unit-tan-thanh-3d86,Tân Thành,0.7053,0.587,0.5846,0.9876,0.9873
+NDVI,unit-tan-thoi-hiep-2f06,Tân Thới Hiệp,0.2769,0.2634,0.2666,0.9876,0.9873
+NDVI,unit-tan-thuan-2e01,Tân Thuận,0.1916,0.1926,0.1904,0.9876,0.9873
+NDVI,unit-tan-uyen-9eb1,Tân Uyên,0.6124,0.5456,0.5476,0.9876,0.9873
+NDVI,unit-tang-nhon-phu-1317,Tăng Nhơn Phú,0.4301,0.3557,0.3587,0.9876,0.9873
+NDVI,unit-tay-nam-b25e,Tây Nam,0.7023,0.6319,0.6355,0.9876,0.9873
+NDVI,unit-tay-thanh-3a9c,Tây Thạnh,0.2965,0.2736,0.2747,0.9876,0.9873
+NDVI,unit-thanh-my-tay-249e,Thạnh Mỹ Tây,0.1997,0.1928,0.1924,0.9876,0.9873
+NDVI,unit-thoi-an-dddc,Thới An,0.436,0.4302,0.4325,0.9876,0.9873
+NDVI,unit-thoi-hoa-c664,Thới Hòa,0.5082,0.4174,0.4193,0.9876,0.9873
+NDVI,unit-thong-tay-hoi-a8c4,Thông Tây Hội,0.2073,0.2011,0.2035,0.9876,0.9873
+NDVI,unit-thu-dau-mot-7ea1,Thủ Dầu Một,0.4204,0.3947,0.3961,0.9876,0.9873
+NDVI,unit-thu-duc-5fde,Thủ Đức,0.2807,0.2733,0.2746,0.9876,0.9873
+NDVI,unit-thuan-an-c0cb,Thuận An,0.5043,0.4999,0.5018,0.9876,0.9873
+NDVI,unit-thuan-giao-d21b,Thuận Giao,0.3468,0.3089,0.3136,0.9876,0.9873
+NDVI,unit-trung-my-tay-e473,Trung Mỹ Tây,0.3234,0.3027,0.3049,0.9876,0.9873
+NDVI,unit-vinh-hoi-ab98,Vĩnh Hội,0.2458,0.1981,0.2019,0.9876,0.9873
+NDVI,unit-vinh-tan-f7b0,Vĩnh Tân,0.6082,0.5367,0.5393,0.9876,0.9873
+NDVI,unit-vung-tau-2473,Vũng Tàu,0.4333,0.3275,0.3288,0.9876,0.9873
+NDVI,unit-vuon-lai-752c,Vườn Lài,0.1899,0.1853,0.1876,0.9876,0.9873
+NDVI,unit-xom-chieu-d180,Xóm Chiếu,0.1192,0.1212,0.1191,0.9876,0.9873
+NDVI,unit-xuan-hoa-9fc7,Xuân Hòa,0.2577,0.2439,0.2466,0.9876,0.9873
+NDVI,unit-an-long-a605,An Long,0.7425,0.6839,0.6872,0.9876,0.9873
+NDVI,unit-an-nhon-tay-54fa,An Nhơn Tây,0.7179,0.6158,0.6168,0.9876,0.9873
+NDVI,unit-an-thoi-dong-6eb9,An Thới Đông,0.4336,0.414,0.4133,0.9876,0.9873
+NDVI,unit-ba-diem-2141,Bà Điểm,0.4911,0.4577,0.4595,0.9876,0.9873
+NDVI,unit-bac-tan-uyen-0b6e,Bắc Tân Uyên,0.7422,0.6521,0.6546,0.9876,0.9873
+NDVI,unit-bau-bang-b52e,Bàu Bàng,0.6487,0.5461,0.5476,0.9876,0.9873
+NDVI,unit-bau-lam-f82d,Bàu Lâm,0.7237,0.6158,0.6137,0.9876,0.9873
+NDVI,unit-binh-chanh-4ee3,Bình Chánh,0.5052,0.4542,0.4526,0.9876,0.9873
+NDVI,unit-binh-chau-8ef9,Bình Châu,0.707,0.6011,0.5996,0.9876,0.9873
+NDVI,unit-binh-gia-9806,Bình Giã,0.7316,0.5857,0.5828,0.9876,0.9873
+NDVI,unit-binh-hung-ef0d,Bình Hưng,0.4972,0.4456,0.448,0.9876,0.9873
+NDVI,unit-binh-khanh-bce7,Bình Khánh,0.5342,0.5055,0.5055,0.9876,0.9873
+NDVI,unit-binh-loi-482b,Bình Lợi,0.6421,0.5743,0.5763,0.9876,0.9873
+NDVI,unit-binh-my-eeb0,Bình Mỹ,0.576,0.5473,0.549,0.9876,0.9873
+NDVI,unit-can-gio-4df0,Cần Giờ,0.6424,0.5917,0.5921,0.9876,0.9873
+NDVI,unit-chau-duc-7bf8,Châu Đức,0.789,0.7333,0.7366,0.9876,0.9873
+NDVI,unit-chau-pha-651e,Châu Pha,0.69,0.5365,0.5322,0.9876,0.9873
+NDVI,unit-cu-chi-45cf,Củ Chi,0.5017,0.5162,0.5173,0.9876,0.9873
+NDVI,unit-dat-do-73c0,Đất Đỏ,0.6674,0.5794,0.5805,0.9876,0.9873
+NDVI,unit-dau-tieng-2e3d,Dầu Tiếng,0.5796,0.5141,0.5191,0.9876,0.9873
+NDVI,unit-dong-thanh-c5db,Đông Thạnh,0.4804,0.4768,0.4791,0.9876,0.9873
+NDVI,unit-hiep-phuoc-6ac6,Hiệp Phước,0.4037,0.3521,0.3529,0.9876,0.9873
+NDVI,unit-ho-tram-0f01,Hồ Tràm,0.6541,0.5726,0.5716,0.9876,0.9873
+NDVI,unit-hoa-hiep-bcf0,Hòa Hiệp,0.7163,0.5981,0.5959,0.9876,0.9873
+NDVI,unit-hoa-hoi-9480,Hòa Hội,0.7539,0.648,0.6464,0.9876,0.9873
+NDVI,unit-hoc-mon-ebc8,Hóc Môn,0.4162,0.451,0.4531,0.9876,0.9873
+NDVI,unit-hung-long-6b18,Hưng Long,0.5437,0.4444,0.4441,0.9876,0.9873
+NDVI,unit-kim-long-37cc,Kim Long,0.7296,0.6303,0.6288,0.9876,0.9873
+NDVI,unit-long-dien-0608,Long Điền,0.4703,0.3942,0.3972,0.9876,0.9873
+NDVI,unit-long-hai-dedd,Long Hải,0.4793,0.3569,0.3575,0.9876,0.9873
+NDVI,unit-long-hoa-25af,Long Hòa,0.7732,0.6768,0.6789,0.9876,0.9873
+NDVI,unit-long-son-d85a,Long Sơn,0.3221,0.247,0.2485,0.9876,0.9873
+NDVI,unit-minh-thanh-891a,Minh Thạnh,0.6781,0.6149,0.6188,0.9876,0.9873
+NDVI,unit-ngai-giao-6d75,Ngãi Giao,0.7166,0.568,0.5642,0.9876,0.9873
+NDVI,unit-nghia-thanh-5086,Nghĩa Thành,0.6798,0.5099,0.5038,0.9876,0.9873
+NDVI,unit-nha-be-4fa9,Nhà Bè,0.3389,0.3239,0.3239,0.9876,0.9873
+NDVI,unit-nhuan-duc-8e1c,Nhuận Đức,0.6928,0.5831,0.5851,0.9876,0.9873
+NDVI,unit-phu-giao-2607,Phú Giáo,0.7426,0.6789,0.6808,0.9876,0.9873
+NDVI,unit-phu-hoa-dong-6733,Phú Hòa Đông,0.537,0.5604,0.5627,0.9876,0.9873
+NDVI,unit-phuoc-hai-df5a,Phước Hải,0.5522,0.4833,0.4857,0.9876,0.9873
+NDVI,unit-phuoc-hoa-c834,Phước Hòa,0.7166,0.6589,0.6612,0.9876,0.9873
+NDVI,unit-phuoc-thanh-d7e5,Phước Thành,0.7434,0.6672,0.667,0.9876,0.9873
+NDVI,unit-tan-an-hoi-1e83,Tân An Hội,0.6304,0.5637,0.5677,0.9876,0.9873
+NDVI,unit-tan-nhut-d27e,Tân Nhựt,0.4871,0.4369,0.4339,0.9876,0.9873
+NDVI,unit-tan-vinh-loc-d12e,Tân Vĩnh Lộc,0.5243,0.4715,0.4732,0.9876,0.9873
+NDVI,unit-thai-my-4c6f,Thái Mỹ,0.6826,0.6167,0.6219,0.9876,0.9873
+NDVI,unit-thanh-an-df34,Thanh An,0.7743,0.6958,0.6994,0.9876,0.9873
+NDVI,unit-thanh-an-68ea,Thạnh An,0.5458,0.4961,0.4967,0.9876,0.9873
+NDVI,unit-thuong-tan-9d26,Thường Tân,0.7061,0.6328,0.6344,0.9876,0.9873
+NDVI,unit-tru-van-tho-a806,Trừ Văn Thố,0.6816,0.622,0.621,0.9876,0.9873
+NDVI,unit-vinh-loc-41e8,Vĩnh Lộc,0.5801,0.5234,0.5251,0.9876,0.9873
+NDVI,unit-xuan-son-a07d,Xuân Sơn,0.7018,0.5659,0.5632,0.9876,0.9873
+NDVI,unit-xuan-thoi-son-24e2,Xuân Thới Sơn,0.4013,0.5621,0.557,0.9876,0.9873
+NDVI,unit-xuyen-moc-0cad,Xuyên Mộc,0.7522,0.6576,0.6565,0.9876,0.9873
+NDVI,unit-con-dao-ad00,Côn Đảo,0.7652,0.701,0.6985,0.9876,0.9873

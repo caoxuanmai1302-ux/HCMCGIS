@@ -268,11 +268,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
                 return self._send_json(
                     {
                         "systemName": "Hệ thống Giám sát & Dự báo Nhiệt độ bề mặt, Thảm thực vật và Khô hạn TP.HCM",
-                        "studyArea": (
-                            f"Theo ranh giới {custom_boundary['fileName']} ({study_unit_count} đơn vị hành chính)"
-                            if custom_boundary
-                            else "Chưa nạp file ranh giới hành chính (.zip)"
-                        ),
+                        "studyArea": f"TP. Hồ Chí Minh ({study_unit_count} đơn vị hành chính)",
                         "timeframe": "—",
                         "sourceMode": meta["sourceMode"],
                         "sourceLabel": meta["sourceLabel"],
@@ -341,11 +337,7 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             return self._send_json(
                 {
                     "systemName": "Hệ thống Giám sát & Dự báo Nhiệt độ bề mặt, Thảm thực vật và Khô hạn TP.HCM",
-                    "studyArea": (
-                        f"Theo ranh giới {custom_boundary['fileName']} ({study_unit_count} đơn vị hành chính)"
-                        if custom_boundary
-                        else f"TP. Hồ Chí Minh ({study_unit_count} đơn vị hành chính)"
-                    ),
+                    "studyArea": f"TP. Hồ Chí Minh ({study_unit_count} đơn vị hành chính)",
                     "timeframe": f"{meta['startPeriod']} – {meta['endPeriod']}",
                     "sourceMode": meta["sourceMode"],
                     "sourceLabel": meta["sourceLabel"],

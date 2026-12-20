@@ -3,7 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   Columns2,
-  FileUp,
+  GripHorizontal,
   Layers,
   MapPin,
   SlidersHorizontal,
@@ -33,6 +33,82 @@ import { classifyIndexValue, INDEX_METADATA } from '../shared/indices';
 
 const ALL_INDICES = ['lst', 'ndvi', 'tvdi', 'vci', 'tci', 'vhi'];
 const STUDY_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+
+function useDraggablePanel(containerRef) {
+  const panelRef = useRef(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const offsetRef = useRef(offset);
+  offsetRef.current = offset;
+
+  const onDragStart = useCallback(
+    (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest('button, a, input, select, textarea')
+      ) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startClientX = e.clientX;
+      const startClientY = e.clientY;
+      const baseOffset = offsetRef.current;
+
+      const containerEl = containerRef.current;
+      const panelEl = panelRef.current;
+      let minX = -Infinity;
+      let maxX = Infinity;
+      let minY = -Infinity;
+      let maxY = Infinity;
+
+      if (containerEl && panelEl) {
+        const cRect = containerEl.getBoundingClientRect();
+        const pRect = panelEl.getBoundingClientRect();
+        const origLeft = pRect.left - baseOffset.x;
+        const origTop = pRect.top - baseOffset.y;
+        const pad = 8;
+        minX = cRect.left + pad - origLeft;
+        maxX = cRect.right - pad - pRect.width - origLeft;
+        minY = cRect.top + pad - origTop;
+        maxY = cRect.bottom - pad - pRect.height - origTop;
+        if (maxX < minX) {
+          minX = baseOffset.x;
+          maxX = baseOffset.x;
+        }
+        if (maxY < minY) {
+          minY = baseOffset.y;
+          maxY = baseOffset.y;
+        }
+      }
+
+      const handleMove = (ev) => {
+        const rawX = baseOffset.x + (ev.clientX - startClientX);
+        const rawY = baseOffset.y + (ev.clientY - startClientY);
+        setOffset({
+          x: Math.min(maxX, Math.max(minX, rawX)),
+          y: Math.min(maxY, Math.max(minY, rawY)),
+        });
+      };
+
+      const handleUp = () => {
+        window.removeEventListener('pointermove', handleMove);
+        window.removeEventListener('pointerup', handleUp);
+        window.removeEventListener('pointercancel', handleUp);
+      };
+
+      window.addEventListener('pointermove', handleMove);
+      window.addEventListener('pointerup', handleUp);
+      window.addEventListener('pointercancel', handleUp);
+    },
+    [containerRef]
+  );
+
+  const resetOffset = useCallback(() => setOffset({ x: 0, y: 0 }), []);
+
+  return { panelRef, offset, onDragStart, resetOffset };
+}
 
 function resolveRasterForYear(rasters, layerMeta, year, index) {
   const localTif = rasters.find((r) => r.year === year && r.indexKey === index);
@@ -82,9 +158,7 @@ export function WebGisMapPage({
   cacheEntries,
   onCacheUpdated,
   customBoundary,
-  boundaryLoaded = true,
   layersLoaded = true,
-  onSaveBoundary,
   onRastersUpdated,
   readOnlyViewer = false,
   records = [],
@@ -127,6 +201,9 @@ export function WebGisMapPage({
   const [syncPanZoom, setSyncPanZoom] = useState(true);
   const [syncView, setSyncView] = useState(null);
   const [inspected, setInspected] = useState(null);
+  const mapStageRef = useRef(null);
+  const legendDrag = useDraggablePanel(mapStageRef);
+  const inspectorDrag = useDraggablePanel(mapStageRef);
 
   const meta = INDEX_METADATA[activeIndex];
   const isHigherBetter =
@@ -381,19 +458,7 @@ export function WebGisMapPage({
     setDropBusy(true);
     setDropError(null);
     try {
-      const boundaryFiles = files.filter((f) =>
-        /\.(zip|geojson|json)$/i.test(f.name)
-      );
       const tifFiles = files.filter((f) => /\.(tif|tiff)$/i.test(f.name));
-
-      if (boundaryFiles.length > 0 && onSaveBoundary) {
-        const { parseBoundaryArchiveFile } = await import('../services/shapefileProcessor');
-        for (const bf of boundaryFiles) {
-          const parsed = await parseBoundaryArchiveFile(bf);
-          await onSaveBoundary(parsed);
-          setShowBoundary(true);
-        }
-      }
 
       if (tifFiles.length > 0 && onRastersUpdated) {
         const parsedLayers = [];
@@ -656,6 +721,7 @@ export function WebGisMapPage({
       </div>
 
       <div
+        ref={mapStageRef}
         className="relative w-full bg-white"
         onDragOver={(e) => {
           if (readOnlyViewer) return;
@@ -678,7 +744,7 @@ export function WebGisMapPage({
         {isDraggingFile && (
           <div className="absolute inset-0 z-[500] bg-sky-900/35 backdrop-blur-[1px] border-2 border-dashed border-sky-400 flex items-center justify-center pointer-events-none">
             <div className="bg-white px-5 py-3 rounded-lg shadow-lg text-sm font-semibold text-sky-900">
-              Thả file ranh giới .ZIP hoặc ảnh .TIF vào đây để hiển thị ngay
+              Thả ảnh GeoTIFF (.tif) vào đây để hiển thị ngay
             </div>
           </div>
         )}
@@ -1020,69 +1086,29 @@ export function WebGisMapPage({
                   <div className="text-[11px] font-medium text-slate-600 truncate">
                     Ranh giới:{' '}
                     {customBoundary
-                      ? `${customBoundary.fileName} (${customBoundary.featureCount} vùng)`
-                      : boundaryLoaded
-                      ? 'Chưa nạp ranh giới .ZIP'
-                      : 'Đang nạp ranh giới...'}
+                      ? `TP. Hồ Chí Minh (${customBoundary.featureCount} vùng)`
+                      : 'TP. Hồ Chí Minh'}
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <label className="inline-flex items-center justify-center gap-1 px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[11px] font-medium cursor-pointer">
-                      <FileUp className="w-3 h-3" />
-                      <span>{dropBusy ? 'Đang nạp...' : 'Nạp .ZIP'}</span>
-                      <input
-                        type="file"
-                        accept=".zip,.geojson,.json"
-                        disabled={dropBusy}
-                        onChange={(e) => {
-                          handleDroppedOrSelectedFiles(e.target.files);
-                          e.target.value = '';
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                    <label className="inline-flex items-center justify-center gap-1 px-2 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded text-[11px] font-medium cursor-pointer">
-                      <Upload className="w-3 h-3" />
-                      <span>{dropBusy ? 'Đang nạp...' : 'Nạp .TIF'}</span>
-                      <input
-                        type="file"
-                        multiple
-                        accept=".tif,.tiff,image/tiff"
-                        disabled={dropBusy}
-                        onChange={(e) => {
-                          handleDroppedOrSelectedFiles(e.target.files);
-                          e.target.value = '';
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
+                  <label className="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded text-[11px] font-medium cursor-pointer">
+                    <Upload className="w-3 h-3" />
+                    <span>{dropBusy ? 'Đang nạp...' : 'Nạp .TIF'}</span>
+                    <input
+                      type="file"
+                      multiple
+                      accept=".tif,.tiff,image/tiff"
+                      disabled={dropBusy}
+                      onChange={(e) => {
+                        handleDroppedOrSelectedFiles(e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
               )}
             </div>
           )}
         </div>
-
-        {boundaryLoaded && !readOnlyViewer && !customBoundary && onSaveBoundary && (
-          <div className="absolute top-3 left-14 z-[400] max-w-md bg-amber-50/95 backdrop-blur-sm border border-amber-300 shadow-md rounded-md px-3 py-2 text-xs text-amber-950 flex items-center gap-2.5">
-            <span className="leading-snug">
-              Chưa có file ranh giới <strong>.ZIP</strong>. Hãy tải lên ranh giới Shapefile để hiển thị đúng khu vực.
-            </span>
-            <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-700 hover:bg-amber-800 text-white rounded font-medium whitespace-nowrap cursor-pointer shrink-0">
-              <FileUp className="w-3 h-3" />
-              <span>{dropBusy ? 'Đang đọc...' : 'Thả / Chọn .ZIP'}</span>
-              <input
-                type="file"
-                accept=".zip,.geojson,.json"
-                disabled={dropBusy}
-                onChange={(e) => {
-                  handleDroppedOrSelectedFiles(e.target.files);
-                  e.target.value = '';
-                }}
-                className="hidden"
-              />
-            </label>
-          </div>
-        )}
 
         {dropError && (
           <div className="absolute top-16 left-14 z-[410] max-w-md bg-rose-50 border border-rose-300 shadow-md rounded-md px-3 py-2 text-xs text-rose-900 flex items-center justify-between gap-2">
@@ -1097,9 +1123,24 @@ export function WebGisMapPage({
           </div>
         )}
 
-        <div className="absolute bottom-5 left-3 z-[400] w-64 bg-white/95 backdrop-blur-sm border border-slate-300/80 shadow-md rounded-md px-3 py-2.5 space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-slate-900">
+        <div
+          ref={legendDrag.panelRef}
+          onPointerDown={legendDrag.onDragStart}
+          onMouseDown={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            legendDrag.resetOffset();
+          }}
+          onWheel={(e) => e.stopPropagation()}
+          title="Kéo để di chuyển chú giải màu (nhấp đúp để về vị trí gốc)"
+          style={{
+            transform: `translate3d(${legendDrag.offset.x}px, ${legendDrag.offset.y}px, 0)`,
+          }}
+          className="absolute bottom-5 left-3 z-[400] w-64 bg-white/95 backdrop-blur-sm border border-slate-300/80 shadow-md rounded-md px-3 py-2.5 space-y-1.5 cursor-grab active:cursor-grabbing select-none touch-none"
+        >
+          <div className="flex items-center justify-between text-xs gap-1.5">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+              <GripHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               {meta.code} {meta.unit ? `(${meta.unit})` : ''}
             </span>
             <span className="font-mono text-[11px] text-slate-500">
@@ -1140,12 +1181,29 @@ export function WebGisMapPage({
         </div>
 
         {inspected && (
-          <div className="absolute bottom-5 right-3 z-[400] w-80 max-w-[calc(100vw-1.5rem)] bg-white/95 backdrop-blur-sm border border-slate-300/80 shadow-lg rounded-md p-3 text-xs space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+          <div
+            ref={inspectorDrag.panelRef}
+            onMouseDown={(e) => e.stopPropagation()}
+            onWheel={(e) => e.stopPropagation()}
+            style={{
+              transform: `translate3d(${inspectorDrag.offset.x}px, ${inspectorDrag.offset.y}px, 0)`,
+            }}
+            className="absolute bottom-5 right-3 z-[400] w-80 max-w-[calc(100vw-1.5rem)] bg-white/95 backdrop-blur-sm border border-slate-300/80 shadow-lg rounded-md p-3 text-xs space-y-2"
+          >
+            <div
+              onPointerDown={inspectorDrag.onDragStart}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                inspectorDrag.resetOffset();
+              }}
+              title="Kéo thanh tiêu đề để di chuyển (nhấp đúp để về vị trí gốc)"
+              className="flex items-start justify-between gap-2 cursor-grab active:cursor-grabbing select-none touch-none pb-1 -mx-1 px-1 rounded hover:bg-slate-100/70 transition-colors"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <GripHorizontal className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <MapPin className="w-3.5 h-3.5 text-sky-700 shrink-0" />
-                <div>
-                  <div className="font-semibold text-slate-900">
+                <div className="min-w-0">
+                  <div className="font-semibold text-slate-900 truncate">
                     {inspected.props.districtName}
                   </div>
                   <div className="font-mono text-[10px] text-slate-500 tabular-nums">
@@ -1156,7 +1214,7 @@ export function WebGisMapPage({
               <button
                 type="button"
                 onClick={() => setInspected(null)}
-                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
                 aria-label="Đóng Inspector"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1248,7 +1306,7 @@ export function WebGisMapPage({
               Object.keys(inspected.rawProperties).length > 0 && (
                 <div className="pt-1.5 border-t border-slate-200 space-y-1">
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Thuộc tính Shapefile (Properties)
+                    Thuộc tính đơn vị hành chính
                   </div>
                   <div className="max-h-44 overflow-auto rounded border border-slate-200 bg-slate-50/70 p-1.5">
                     <table className="min-w-max w-full text-[11px] border-collapse">

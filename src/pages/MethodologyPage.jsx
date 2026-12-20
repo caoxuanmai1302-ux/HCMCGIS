@@ -21,7 +21,7 @@ export function MethodologyPage() {
           <div>
             <h2 className="font-semibold text-slate-900 mb-1.5">Khu vực &amp; Thời gian</h2>
             <p>
-              Khu vực Thành phố Hồ Chí Minh (hỗ trợ ranh giới cấp quận/huyện và Shapefile cấp phường/xã tùy biến). Chuỗi dữ liệu vệ tinh Landsat giai đoạn <strong>2017–2026</strong>.
+              Khu vực Thành phố Hồ Chí Minh (theo ranh giới 168 đơn vị hành chính cấp xã/phường). Chuỗi dữ liệu vệ tinh Landsat giai đoạn <strong>2017–2026</strong>.
             </p>
           </div>
           <div>

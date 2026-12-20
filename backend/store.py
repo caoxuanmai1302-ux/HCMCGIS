@@ -602,7 +602,7 @@ class EnvironmentalStore:
             "sourceMode": clean_source_mode,
             "sourceLabel": source_label,
             "satellite": satellite or "Landsat 8/9 Collection 2 Level 2",
-            "spatialResolution": "30m (Tổng hợp theo ranh giới Shapefile)",
+            "spatialResolution": "30m (Tổng hợp theo ranh giới hành chính TP.HCM)",
             "startPeriod": periods[0] if periods else "—",
             "endPeriod": periods[-1] if periods else "—",
             "recordCount": len(computed),

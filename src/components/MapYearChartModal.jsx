@@ -26,6 +26,7 @@ export function MapYearChartModal({
   forecastModel = 'LSTM',
 }) {
   const [rankMode, setRankMode] = useState('highest');
+  const [trendChartMode, setTrendChartMode] = useState('active');
 
   const meta = INDEX_METADATA[activeIndex] ?? INDEX_METADATA.lst;
   const isCompare = viewMode === 'compare';
@@ -118,6 +119,58 @@ export function MapYearChartModal({
         mean: vals.reduce((s, v) => s + v, 0) / vals.length,
       }));
   }, [records, selectedYear, activeIndex, isCompare, isForecast]);
+
+  const multiYearStats = useMemo(() => {
+    if (!records || records.length === 0) return [];
+    const byYear = new Map();
+    for (const r of records) {
+      const y = Number(r.year);
+      if (!Number.isFinite(y) || y < 2013 || y > 2035) continue;
+      let bucket = byYear.get(y);
+      if (!bucket) {
+        bucket = {
+          year: y,
+          lst: [],
+          ndvi: [],
+          tvdi: [],
+          vci: [],
+          tci: [],
+          vhi: [],
+        };
+        byYear.set(y, bucket);
+      }
+      for (const k of ALL_INDICES) {
+        const v = Number(r[k]);
+        if (Number.isFinite(v)) {
+          if (k === 'lst' && v <= 1) continue;
+          bucket[k].push(v);
+        }
+      }
+    }
+    const summarize = (arr) => {
+      if (!arr.length) return null;
+      let min = Infinity;
+      let max = -Infinity;
+      let sum = 0;
+      for (const v of arr) {
+        if (v < min) min = v;
+        if (v > max) max = v;
+        sum += v;
+      }
+      return { min, mean: sum / arr.length, max };
+    };
+    return Array.from(byYear.values())
+      .sort((a, b) => a.year - b.year)
+      .map((b) => ({
+        year: b.year,
+        lst: summarize(b.lst),
+        ndvi: summarize(b.ndvi),
+        tvdi: summarize(b.tvdi),
+        vci: summarize(b.vci),
+        tci: summarize(b.tci),
+        vhi: summarize(b.vhi),
+      }));
+  }, [records]);
 
   const scatterPoints = useMemo(() => {
     if (isCompare || isForecast) return [];
@@ -517,6 +570,258 @@ export function MapYearChartModal({
                 </div>
               )}
             </>
+          )}
+
+          {multiYearStats.length > 1 && (
+            <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    Biểu đồ diễn biến các chỉ số giai đoạn {multiYearStats[0].year}–
+                    {multiYearStats[multiYearStats.length - 1].year}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {trendChartMode === 'active'
+                      ? `Chuỗi Trung bình, Thấp nhất và Cao nhất theo năm của ${meta.code}`
+                      : trendChartMode === 'surface'
+                      ? 'Đối sánh trung bình năm giữa LST (°C), NDVI và TVDI'
+                      : 'Đối sánh trung bình năm giữa nhóm chỉ số Kogan: VCI, TCI và VHI (%)'}
+                  </p>
+                </div>
+
+                <div className="inline-flex flex-wrap bg-slate-100 p-0.5 rounded text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setTrendChartMode('active')}
+                    className={`px-2.5 py-1 rounded font-medium cursor-pointer ${
+                      trendChartMode === 'active'
+                        ? 'bg-white text-sky-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {meta.code} (Min/TB/Max)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrendChartMode('surface')}
+                    className={`px-2.5 py-1 rounded font-medium cursor-pointer ${
+                      trendChartMode === 'surface'
+                        ? 'bg-white text-sky-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    LST · NDVI · TVDI
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrendChartMode('kogan')}
+                    className={`px-2.5 py-1 rounded font-medium cursor-pointer ${
+                      trendChartMode === 'kogan'
+                        ? 'bg-white text-sky-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    VCI · TCI · VHI
+                  </button>
+                </div>
+              </div>
+
+              <div className="h-72">
+                {trendChartMode === 'active' ? (
+                  <Line
+                    data={{
+                      labels: multiYearStats.map((y) => String(y.year)),
+                      datasets: [
+                        {
+                          label: `${meta.code} Cao nhất`,
+                          data: multiYearStats.map((y) =>
+                            y[activeIndex]
+                              ? Number(y[activeIndex].max.toFixed(meta.decimals))
+                              : null
+                          ),
+                          borderColor: '#ef4444',
+                          backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                          borderWidth: 1.5,
+                          borderDash: [4, 4],
+                          pointRadius: 3,
+                          tension: 0.25,
+                        },
+                        {
+                          label: `${meta.code} Trung bình`,
+                          data: multiYearStats.map((y) =>
+                            y[activeIndex]
+                              ? Number(y[activeIndex].mean.toFixed(meta.decimals))
+                              : null
+                          ),
+                          borderColor: '#0284c7',
+                          backgroundColor: 'rgba(2, 132, 199, 0.14)',
+                          borderWidth: 2.5,
+                          fill: true,
+                          pointRadius: 4,
+                          tension: 0.25,
+                        },
+                        {
+                          label: `${meta.code} Thấp nhất`,
+                          data: multiYearStats.map((y) =>
+                            y[activeIndex]
+                              ? Number(y[activeIndex].min.toFixed(meta.decimals))
+                              : null
+                          ),
+                          borderColor: '#10b981',
+                          backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                          borderWidth: 1.5,
+                          borderDash: [4, 4],
+                          pointRadius: 3,
+                          tension: 0.25,
+                        },
+                      ],
+                    }}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      interaction: { mode: 'index', intersect: false },
+                      plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 14, font: { size: 11 } } },
+                      },
+                      scales: {
+                        y: {
+                          title: {
+                            display: Boolean(meta.unit),
+                            text: meta.unit || meta.code,
+                          },
+                          grid: { color: 'rgba(148,163,184,0.16)' },
+                        },
+                      },
+                    }}
+                  />
+                ) : trendChartMode === 'surface' ? (
+                  <Line
+                    data={{
+                      labels: multiYearStats.map((y) => String(y.year)),
+                      datasets: [
+                        {
+                          label: 'LST trung bình (°C)',
+                          data: multiYearStats.map((y) =>
+                            y.lst ? Number(y.lst.mean.toFixed(2)) : null
+                          ),
+                          borderColor: '#ea580c',
+                          backgroundColor: 'rgba(234, 88, 12, 0.12)',
+                          borderWidth: 2.5,
+                          yAxisID: 'yLst',
+                          pointRadius: 4,
+                          tension: 0.25,
+                        },
+                        {
+                          label: 'NDVI trung bình',
+                          data: multiYearStats.map((y) =>
+                            y.ndvi ? Number(y.ndvi.mean.toFixed(3)) : null
+                          ),
+                          borderColor: '#16a34a',
+                          backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                          borderWidth: 2,
+                          yAxisID: 'yUnit',
+                          pointRadius: 4,
+                          tension: 0.25,
+                        },
+                        {
+                          label: 'TVDI trung bình',
+                          data: multiYearStats.map((y) =>
+                            y.tvdi ? Number(y.tvdi.mean.toFixed(3)) : null
+                          ),
+                          borderColor: '#dc2626',
+                          backgroundColor: 'rgba(220, 38, 38, 0.12)',
+                          borderWidth: 2,
+                          yAxisID: 'yUnit',
+                          pointRadius: 4,
+                          tension: 0.25,
+                        },
+                      ],
+                    }}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      interaction: { mode: 'index', intersect: false },
+                      plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 14, font: { size: 11 } } },
+                      },
+                      scales: {
+                        yLst: {
+                          type: 'linear',
+                          position: 'left',
+                          title: { display: true, text: 'LST (°C)' },
+                          grid: { color: 'rgba(148,163,184,0.16)' },
+                        },
+                        yUnit: {
+                          type: 'linear',
+                          position: 'right',
+                          min: 0,
+                          max: 1,
+                          title: { display: true, text: 'NDVI / TVDI (0–1)' },
+                          grid: { drawOnChartArea: false },
+                        },
+                      },
+                    }}
+                  />
+                ) : (
+                  <Line
+                    data={{
+                      labels: multiYearStats.map((y) => String(y.year)),
+                      datasets: [
+                        {
+                          label: 'VCI (%)',
+                          data: multiYearStats.map((y) =>
+                            y.vci ? Number(y.vci.mean.toFixed(1)) : null
+                          ),
+                          borderColor: '#16a34a',
+                          backgroundColor: 'rgba(22, 163, 74, 0.1)',
+                          borderWidth: 2,
+                          pointRadius: 4,
+                          tension: 0.25,
+                        },
+                        {
+                          label: 'TCI (%)',
+                          data: multiYearStats.map((y) =>
+                            y.tci ? Number(y.tci.mean.toFixed(1)) : null
+                          ),
+                          borderColor: '#f59e0b',
+                          backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                          borderWidth: 2,
+                          pointRadius: 4,
+                          tension: 0.25,
+                        },
+                        {
+                          label: 'VHI (%)',
+                          data: multiYearStats.map((y) =>
+                            y.vhi ? Number(y.vhi.mean.toFixed(1)) : null
+                          ),
+                          borderColor: '#0284c7',
+                          backgroundColor: 'rgba(2, 132, 199, 0.12)',
+                          borderWidth: 2.5,
+                          pointRadius: 4,
+                          tension: 0.25,
+                        },
+                      ],
+                    }}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      interaction: { mode: 'index', intersect: false },
+                      plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 14, font: { size: 11 } } },
+                      },
+                      scales: {
+                        y: {
+                          min: 0,
+                          max: 100,
+                          title: { display: true, text: 'Chỉ số (%)' },
+                          grid: { color: 'rgba(148,163,184,0.16)' },
+                        },
+                      },
+                    }}
+                  />
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>

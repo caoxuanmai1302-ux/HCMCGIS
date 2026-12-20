@@ -323,14 +323,9 @@ export function GeoTiffUploadPanel({
     <div className="space-y-4">
       <div className="border border-slate-200 rounded-lg p-4 bg-slate-50/70 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-              <FolderOpen className="w-4 h-4 text-sky-700" />
-              <span>Thư mục chứa file ảnh gốc trong source: <code className="font-mono text-sky-800">data/geotiff/</code></span>
-            </div>
-            <p className="text-[11px] text-slate-600">
-              Bạn có thể chép trực tiếp các file <code className="font-mono">.tif</code> vào <code className="font-mono">data/geotiff/</code> hoặc tải lên bên dưới (ảnh sẽ tự lưu vào đây để mang theo khi tải source).
-            </p>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+            <FolderOpen className="w-4 h-4 text-sky-700" />
+            <span>Thư mục ảnh gốc: <code className="font-mono text-sky-800">data/geotiff/</code></span>
           </div>
           <button
             type="button"
@@ -371,10 +366,7 @@ export function GeoTiffUploadPanel({
       <label className="flex flex-col items-center justify-center border border-dashed border-sky-300 rounded-lg p-5 bg-sky-50/40 hover:bg-sky-50 transition-colors cursor-pointer">
         <Upload className="w-5 h-5 text-sky-700 mb-1.5" />
         <span className="text-sm font-medium text-slate-900">
-          {parsing ? 'Đang giải mã file GeoTIFF...' : 'Chọn ảnh GeoTIFF (.tif) để tải lên & lưu vào data/geotiff/'}
-        </span>
-        <span className="text-xs text-slate-500 mt-1 text-center">
-          Hệ thống sẽ lưu file .tif gốc vào thư mục <code className="font-mono">data/geotiff/</code> và tạo cache để hiển thị nhanh. Tải riêng <code className="font-mono">HCMC_TVDI_YYYY.tif</code> sẽ tự động ghi đè đúng lớp TVDI của năm đó.
+          {parsing ? 'Đang giải mã file GeoTIFF...' : 'Chọn ảnh GeoTIFF (.tif) để tải lên'}
         </span>
         <input
           type="file"
@@ -412,7 +404,7 @@ export function GeoTiffUploadPanel({
                 <span>
                   {districtFeatures.length > 0
                     ? `Đồng bộ thống kê ${districtFeatures.length} đơn vị hành chính sang Phân tích & LSTM/GRU`
-                    : 'Đồng bộ thống kê sang Phân tích & LSTM/GRU (cần nạp file ranh giới .ZIP)'}
+                    : 'Đồng bộ thống kê đơn vị hành chính sang Phân tích & LSTM/GRU'}
                 </span>
               </label>
             </div>

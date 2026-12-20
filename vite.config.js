@@ -1,38 +1,68 @@
+
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
-import {defineConfig} from 'vite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vite';
 
-export default defineConfig(() => {
-  return {
-    plugins: [
-      react(),
-      tailwindcss(),
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error) {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
-    ],
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, '.'),
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const rootDir = path.resolve(__dirname);
+const distDir = path.resolve(rootDir, 'dist');
+const srcAssetsDir = path.resolve(rootDir, 'src/assets');
+
+export default defineConfig({
+  root: rootDir,
+
+  plugins: [
+    react(),
+    tailwindcss(),
+
+    {
+      name: 'copy-unbundled-src-assets',
+      apply: 'build',
+
+      closeBundle() {
+        if (
+          fs.existsSync(distDir) &&
+          fs.existsSync(srcAssetsDir)
+        ) {
+          fs.cpSync(
+            srcAssetsDir,
+            path.resolve(distDir, 'src/assets'),
+            {
+              recursive: true,
+              force: true,
+            }
+          );
+        }
       },
     },
-    server: {
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+  ],
+
+  resolve: {
+    alias: {
+      '@': rootDir,
     },
-  };
+  },
+
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    strictPort: true,
+    hmr: process.env.DISABLE_HMR !== 'true',
+    watch: {
+      ignored:
+        process.env.DISABLE_HMR === 'true'
+          ? ['**/*']
+          : [],
+    },
+  },
+
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+  },
 });

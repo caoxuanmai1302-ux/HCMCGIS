@@ -312,7 +312,7 @@ export function AnalyticsPage({ districts, theme = 'light' }) {
             Chưa có dữ liệu quan trắc để phân tích
           </div>
           <p className="text-xs text-slate-600 max-w-xl mx-auto">
-            Vui lòng vào mục <strong>Quản lý dữ liệu</strong> để nạp file ranh giới Shapefile (.zip), nạp ảnh GeoTIFF (.tif) và bấm tính toán lưu bảng CSV.
+            Vui lòng vào mục <strong>Quản lý dữ liệu</strong> để nạp ảnh GeoTIFF (.tif) và bấm tính toán lưu bảng CSV.
           </p>
         </section>
       ) : (
