@@ -14,7 +14,6 @@
 ├── backend/            # Xử lý dữ liệu không gian, lưu trữ & cache lớp bản đồ (Python)
 ├── server.py           # Python HTTP API server & phục vụ giao diện WebGIS
 ├── src/                # Giao diện WebGIS bằng JavaScript/JSX (pages, components, services, shared)
-├── gee/                # Script Google Earth Engine (.js)
 └── data/               # Dữ liệu ranh giới, dataset đang hoạt động và kết quả dự báo
 ```
 
