@@ -866,15 +866,19 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             if not ctype:
                 ctype = "application/octet-stream"
             if rel_path.startswith("assets/"):
-                cache_hdr = "public, max-age=31536000, immutable"
+                extra_hdrs = {"Cache-Control": "public, max-age=31536000, immutable"}
             elif rel_path == "index.html":
-                cache_hdr = "no-cache"
+                extra_hdrs = {
+                    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                    "Pragma": "no-cache",
+                    "Expires": "0",
+                }
             else:
-                cache_hdr = "public, max-age=3600"
+                extra_hdrs = {"Cache-Control": "public, max-age=3600"}
             return self._send_bytes(
                 target_file.read_bytes(),
                 ctype,
-                extra_headers={"Cache-Control": cache_hdr},
+                extra_headers=extra_hdrs,
             )
 
         index_file = DIST_DIR / "index.html"
@@ -882,7 +886,11 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
             return self._send_bytes(
                 index_file.read_bytes(),
                 "text/html; charset=utf-8",
-                extra_headers={"Cache-Control": "no-cache"},
+                extra_headers={
+                    "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+                    "Pragma": "no-cache",
+                    "Expires": "0",
+                },
             )
 
         return self._send_bytes(
@@ -895,6 +903,15 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         query = self._get_query_params()
+
+        if path != "/api/spatial/forecast-preview" and store.get_app_config().get("hideDataManagement"):
+            return self._send_json(
+                {
+                    "error": "READ_ONLY_MODE",
+                    "message": "Hệ thống đang ở chế độ chỉ xem. Các thao tác ghi dữ liệu đã bị khóa trên máy chủ.",
+                },
+                status=403,
+            )
 
         if path == "/api/geotiff-files":
             safe_name = _safe_geotiff_name(query.get("name", ""))
@@ -1231,6 +1248,15 @@ class WebGisRequestHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         query = self._get_query_params()
+
+        if store.get_app_config().get("hideDataManagement"):
+            return self._send_json(
+                {
+                    "error": "READ_ONLY_MODE",
+                    "message": "Hệ thống đang ở chế độ chỉ xem. Các thao tác xóa dữ liệu đã bị khóa trên máy chủ.",
+                },
+                status=403,
+            )
 
         if path == "/api/cache":
             year_param = None

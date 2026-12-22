@@ -1,12 +1,10 @@
 import { BarChart3, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Bar, Doughnut, Line, Scatter } from 'react-chartjs-2';
+import { useLanguage } from '../i18n/LanguageContext';
+import { classifyIndexValueLang, getIndexName } from '../i18n/indexLabels';
 import { sampleRasterAtLatLng } from '../services/geotiffProcessor';
-import {
-  classifyIndexValue,
-  getColorForIndex,
-  INDEX_METADATA,
-} from '../shared/indices';
+import { getColorForIndex, INDEX_METADATA } from '../shared/indices';
 
 const ALL_INDICES = ['lst', 'ndvi', 'tvdi', 'vci', 'tci', 'vhi'];
 
@@ -25,6 +23,7 @@ export function MapYearChartModal({
   records = [],
   forecastModel = 'LSTM',
 }) {
+  const { isEn } = useLanguage();
   const [rankMode, setRankMode] = useState('highest');
   const [trendChartMode, setTrendChartMode] = useState('active');
 
@@ -85,7 +84,7 @@ export function MapYearChartModal({
   const classDistribution = useMemo(() => {
     const counts = new Map();
     for (const r of unitRows) {
-      const label = classifyIndexValue(activeIndex, r.value);
+      const label = classifyIndexValueLang(activeIndex, r.value, isEn);
       const existing = counts.get(label);
       if (existing) {
         existing.count += 1;
@@ -98,7 +97,7 @@ export function MapYearChartModal({
       }
     }
     return Array.from(counts.values()).sort((a, b) => b.count - a.count);
-  }, [unitRows, activeIndex]);
+  }, [unitRows, activeIndex, isEn]);
 
   const subAnnualSeries = useMemo(() => {
     if (isCompare || isForecast || !records.length) return [];
@@ -211,9 +210,15 @@ export function MapYearChartModal({
   if (!isOpen) return null;
 
   const modalTitle = isCompare
-    ? `Biểu đồ so sánh ${meta.code} (${compareYearA} ↔ ${compareYearB})`
+    ? isEn
+      ? `${meta.code} Comparison Charts (${compareYearA} ↔ ${compareYearB})`
+      : `Biểu đồ so sánh ${meta.code} (${compareYearA} ↔ ${compareYearB})`
     : isForecast
-    ? `Biểu đồ dự báo ${meta.code} (Mô hình ${forecastModel})`
+    ? isEn
+      ? `${meta.code} Forecast Charts (${forecastModel})`
+      : `Biểu đồ dự báo ${meta.code} (Mô hình ${forecastModel})`
+    : isEn
+    ? `${meta.code} Statistics — ${selectedYear}`
     : `Biểu đồ thống kê ${meta.code} — Năm ${selectedYear}`;
 
   const barData = isCompare
@@ -221,13 +226,13 @@ export function MapYearChartModal({
         labels: compareRanked.map((r) => r.districtName),
         datasets: [
           {
-            label: `Năm ${compareYearA}`,
+            label: isEn ? `${compareYearA}` : `Năm ${compareYearA}`,
             data: compareRanked.map((r) => Number(r.valA.toFixed(meta.decimals))),
             backgroundColor: '#94a3b8',
             borderRadius: 3,
           },
           {
-            label: `Năm ${compareYearB}`,
+            label: isEn ? `${compareYearB}` : `Năm ${compareYearB}`,
             data: compareRanked.map((r) => Number(r.valB.toFixed(meta.decimals))),
             backgroundColor: '#0284c7',
             borderRadius: 3,
@@ -248,7 +253,7 @@ export function MapYearChartModal({
 
   const doughnutData = isCompare && compareSummary
     ? {
-        labels: ['Tăng', 'Ổn định', 'Giảm'],
+        labels: isEn ? ['Increase', 'Stable', 'Decrease'] : ['Tăng', 'Ổn định', 'Giảm'],
         datasets: [
           {
             data: [compareSummary.inc, compareSummary.stable, compareSummary.dec],
@@ -284,7 +289,7 @@ export function MapYearChartModal({
               <h2 className="text-sm sm:text-base font-semibold text-slate-900 truncate">
                 {modalTitle}
               </h2>
-              <p className="text-xs text-slate-500 truncate">{meta.nameVi}</p>
+              <p className="text-xs text-slate-500 truncate">{getIndexName(meta, isEn)}</p>
             </div>
           </div>
 
@@ -310,7 +315,7 @@ export function MapYearChartModal({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng biểu đồ"
+              aria-label={isEn ? 'Close charts' : 'Đóng biểu đồ'}
               className="ml-1 p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -321,11 +326,15 @@ export function MapYearChartModal({
         <div className="p-5 overflow-y-auto space-y-5">
           {!isCompare && !summary ? (
             <div className="py-12 text-center text-sm text-slate-500">
-              Chưa có dữ liệu thống kê cho {meta.code} trong năm {selectedYear}.
+              {isEn
+                ? `No statistical data available for ${meta.code} in ${selectedYear}.`
+                : `Chưa có dữ liệu thống kê cho ${meta.code} trong năm ${selectedYear}.`}
             </div>
           ) : isCompare && !compareSummary ? (
             <div className="py-12 text-center text-sm text-slate-500">
-              Chưa đủ dữ liệu so sánh {meta.code} giữa năm {compareYearA} và {compareYearB}.
+              {isEn
+                ? `Not enough data to compare ${meta.code} between ${compareYearA} and ${compareYearB}.`
+                : `Chưa đủ dữ liệu so sánh ${meta.code} giữa năm ${compareYearA} và ${compareYearB}.`}
             </div>
           ) : (
             <>
@@ -333,26 +342,34 @@ export function MapYearChartModal({
                 {isCompare ? (
                   <>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Trung bình {compareYearA}</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? `Mean ${compareYearA}` : `Trung bình ${compareYearA}`}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">
                         {compareSummary.meanA.toFixed(meta.decimals)} {meta.unit}
                       </div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Trung bình {compareYearB}</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? `Mean ${compareYearB}` : `Trung bình ${compareYearB}`}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-sky-700">
                         {compareSummary.meanB.toFixed(meta.decimals)} {meta.unit}
                       </div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Chênh lệch trung bình</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? 'Mean Difference' : 'Chênh lệch trung bình'}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">
                         {compareSummary.delta >= 0 ? '+' : ''}
                         {compareSummary.delta.toFixed(meta.decimals)} {meta.unit}
                       </div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Đơn vị hành chính</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? 'Administrative Units' : 'Đơn vị hành chính'}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">
                         {compareSummary.count}
                       </div>
@@ -361,13 +378,17 @@ export function MapYearChartModal({
                 ) : (
                   <>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Trung bình ({meta.code})</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? `Mean (${meta.code})` : `Trung bình (${meta.code})`}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-sky-700">
                         {summary.mean.toFixed(meta.decimals)} {meta.unit}
                       </div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Thấp nhất</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? 'Lowest' : 'Thấp nhất'}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">
                         {summary.minRow.value.toFixed(meta.decimals)} {meta.unit}
                       </div>
@@ -376,7 +397,9 @@ export function MapYearChartModal({
                       </div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Cao nhất</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? 'Highest' : 'Cao nhất'}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-rose-700">
                         {summary.maxRow.value.toFixed(meta.decimals)} {meta.unit}
                       </div>
@@ -385,12 +408,20 @@ export function MapYearChartModal({
                       </div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
-                      <div className="text-xs text-slate-500">Đơn vị hành chính</div>
+                      <div className="text-xs text-slate-500">
+                        {isEn ? 'Administrative Units' : 'Đơn vị hành chính'}
+                      </div>
                       <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">
                         {summary.count}
                       </div>
                       <div className="text-[11px] text-slate-500">
-                        {isForecast ? `Dự báo ${forecastModel}` : `Năm ${selectedYear}`}
+                        {isForecast
+                          ? isEn
+                            ? `Forecast ${forecastModel}`
+                            : `Dự báo ${forecastModel}`
+                          : isEn
+                          ? `Year ${selectedYear}`
+                          : `Năm ${selectedYear}`}
                       </div>
                     </div>
                   </>
@@ -402,7 +433,11 @@ export function MapYearChartModal({
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h3 className="text-sm font-semibold text-slate-900">
                       {isCompare
-                        ? `So sánh ${meta.code} theo đơn vị hành chính`
+                        ? isEn
+                          ? `${meta.code} Comparison by Unit`
+                          : `So sánh ${meta.code} theo đơn vị hành chính`
+                        : isEn
+                        ? `${meta.code} Ranking by Unit`
                         : `Xếp hạng ${meta.code} theo đơn vị hành chính`}
                     </h3>
                     <div className="inline-flex bg-slate-100 p-0.5 rounded text-xs">
@@ -415,7 +450,13 @@ export function MapYearChartModal({
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
-                        {isCompare ? 'Biến động lớn nhất' : 'Top 15 cao nhất'}
+                        {isCompare
+                          ? isEn
+                            ? 'Largest change'
+                            : 'Biến động lớn nhất'
+                          : isEn
+                          ? 'Top 15 Highest'
+                          : 'Top 15 cao nhất'}
                       </button>
                       <button
                         type="button"
@@ -426,7 +467,7 @@ export function MapYearChartModal({
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
-                        Top 15 thấp nhất
+                        {isEn ? 'Top 15 Lowest' : 'Top 15 thấp nhất'}
                       </button>
                       {!isCompare && unitRows.length <= 40 && (
                         <button
@@ -438,7 +479,7 @@ export function MapYearChartModal({
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          Tất cả ({unitRows.length})
+                          {isEn ? `All (${unitRows.length})` : `Tất cả (${unitRows.length})`}
                         </button>
                       )}
                     </div>
@@ -473,7 +514,11 @@ export function MapYearChartModal({
                 <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-4 flex flex-col">
                   <h3 className="text-sm font-semibold text-slate-900 mb-3">
                     {isCompare
-                      ? 'Tỷ lệ xu hướng biến động các đơn vị'
+                      ? isEn
+                        ? 'Share of Trend Direction by Unit'
+                        : 'Tỷ lệ xu hướng biến động các đơn vị'
+                      : isEn
+                      ? `${meta.code} Class Distribution`
                       : `Phân bố mức phân loại ${meta.code}`}
                   </h3>
                   <div className="h-64 flex-1">
@@ -497,7 +542,9 @@ export function MapYearChartModal({
               {subAnnualSeries.length > 1 && (
                 <div className="bg-white border border-slate-200 rounded-lg p-4">
                   <h3 className="text-sm font-semibold text-slate-900 mb-3">
-                    Diễn biến {meta.code} theo các kỳ trong năm {selectedYear}
+                    {isEn
+                      ? `Sub-annual ${meta.code} trend in ${selectedYear}`
+                      : `Diễn biến ${meta.code} theo các kỳ trong năm ${selectedYear}`}
                   </h3>
                   <div className="h-64">
                     <Line
@@ -505,7 +552,7 @@ export function MapYearChartModal({
                         labels: subAnnualSeries.map((s) => s.period),
                         datasets: [
                           {
-                            label: `${meta.code} trung bình`,
+                            label: isEn ? `${meta.code} mean` : `${meta.code} trung bình`,
                             data: subAnnualSeries.map((s) =>
                               Number(s.mean.toFixed(meta.decimals))
                             ),
@@ -530,17 +577,23 @@ export function MapYearChartModal({
               {subAnnualSeries.length <= 1 && scatterPoints.length >= 5 && (
                 <div className="bg-white border border-slate-200 rounded-lg p-4">
                   <h3 className="text-sm font-semibold text-slate-900 mb-1">
-                    Tương quan LST – NDVI giữa các đơn vị hành chính ({selectedYear})
+                    {isEn
+                      ? `LST–NDVI Correlation across Administrative Units (${selectedYear})`
+                      : `Tương quan LST – NDVI giữa các đơn vị hành chính (${selectedYear})`}
                   </h3>
                   <p className="text-xs text-slate-500 mb-3">
-                    Mỗi điểm đại diện cho một đơn vị hành chính trong năm {selectedYear}
+                    {isEn
+                      ? `Each point represents an administrative unit in ${selectedYear}`
+                      : `Mỗi điểm đại diện cho một đơn vị hành chính trong năm ${selectedYear}`}
                   </p>
                   <div className="h-64">
                     <Scatter
                       data={{
                         datasets: [
                           {
-                            label: 'Đơn vị hành chính (NDVI, LST)',
+                            label: isEn
+                              ? 'Administrative unit (NDVI, LST)'
+                              : 'Đơn vị hành chính (NDVI, LST)',
                             data: scatterPoints,
                             backgroundColor: 'rgba(2, 132, 199, 0.65)',
                             pointRadius: 4,
@@ -577,14 +630,21 @@ export function MapYearChartModal({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Biểu đồ diễn biến các chỉ số giai đoạn {multiYearStats[0].year}–
-                    {multiYearStats[multiYearStats.length - 1].year}
+                    {isEn
+                      ? `Multi-year Index Trends (${multiYearStats[0].year}–${multiYearStats[multiYearStats.length - 1].year})`
+                      : `Biểu đồ diễn biến các chỉ số giai đoạn ${multiYearStats[0].year}–${multiYearStats[multiYearStats.length - 1].year}`}
                   </h3>
                   <p className="text-xs text-slate-500">
                     {trendChartMode === 'active'
-                      ? `Chuỗi Trung bình, Thấp nhất và Cao nhất theo năm của ${meta.code}`
+                      ? isEn
+                        ? `Annual Mean, Min, and Max series for ${meta.code}`
+                        : `Chuỗi Trung bình, Thấp nhất và Cao nhất theo năm của ${meta.code}`
                       : trendChartMode === 'surface'
-                      ? 'Đối sánh trung bình năm giữa LST (°C), NDVI và TVDI'
+                      ? isEn
+                        ? 'Annual mean comparison of LST (°C), NDVI, and TVDI'
+                        : 'Đối sánh trung bình năm giữa LST (°C), NDVI và TVDI'
+                      : isEn
+                      ? 'Annual mean comparison of Kogan indices: VCI, TCI, and VHI (%)'
                       : 'Đối sánh trung bình năm giữa nhóm chỉ số Kogan: VCI, TCI và VHI (%)'}
                   </p>
                 </div>
@@ -599,7 +659,7 @@ export function MapYearChartModal({
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {meta.code} (Min/TB/Max)
+                    {meta.code} {isEn ? '(Min/Mean/Max)' : '(Min/TB/Max)'}
                   </button>
                   <button
                     type="button"
@@ -633,7 +693,7 @@ export function MapYearChartModal({
                       labels: multiYearStats.map((y) => String(y.year)),
                       datasets: [
                         {
-                          label: `${meta.code} Cao nhất`,
+                          label: isEn ? `${meta.code} Max` : `${meta.code} Cao nhất`,
                           data: multiYearStats.map((y) =>
                             y[activeIndex]
                               ? Number(y[activeIndex].max.toFixed(meta.decimals))
@@ -647,7 +707,7 @@ export function MapYearChartModal({
                           tension: 0.25,
                         },
                         {
-                          label: `${meta.code} Trung bình`,
+                          label: isEn ? `${meta.code} Mean` : `${meta.code} Trung bình`,
                           data: multiYearStats.map((y) =>
                             y[activeIndex]
                               ? Number(y[activeIndex].mean.toFixed(meta.decimals))
@@ -661,7 +721,7 @@ export function MapYearChartModal({
                           tension: 0.25,
                         },
                         {
-                          label: `${meta.code} Thấp nhất`,
+                          label: isEn ? `${meta.code} Min` : `${meta.code} Thấp nhất`,
                           data: multiYearStats.map((y) =>
                             y[activeIndex]
                               ? Number(y[activeIndex].min.toFixed(meta.decimals))
@@ -700,7 +760,7 @@ export function MapYearChartModal({
                       labels: multiYearStats.map((y) => String(y.year)),
                       datasets: [
                         {
-                          label: 'LST trung bình (°C)',
+                          label: isEn ? 'LST mean (°C)' : 'LST trung bình (°C)',
                           data: multiYearStats.map((y) =>
                             y.lst ? Number(y.lst.mean.toFixed(2)) : null
                           ),
@@ -712,7 +772,7 @@ export function MapYearChartModal({
                           tension: 0.25,
                         },
                         {
-                          label: 'NDVI trung bình',
+                          label: isEn ? 'NDVI mean' : 'NDVI trung bình',
                           data: multiYearStats.map((y) =>
                             y.ndvi ? Number(y.ndvi.mean.toFixed(3)) : null
                           ),
@@ -724,7 +784,7 @@ export function MapYearChartModal({
                           tension: 0.25,
                         },
                         {
-                          label: 'TVDI trung bình',
+                          label: isEn ? 'TVDI mean' : 'TVDI trung bình',
                           data: multiYearStats.map((y) =>
                             y.tvdi ? Number(y.tvdi.mean.toFixed(3)) : null
                           ),
@@ -813,7 +873,7 @@ export function MapYearChartModal({
                         y: {
                           min: 0,
                           max: 100,
-                          title: { display: true, text: 'Chỉ số (%)' },
+                          title: { display: true, text: isEn ? 'Index (%)' : 'Chỉ số (%)' },
                           grid: { color: 'rgba(148,163,184,0.16)' },
                         },
                       },

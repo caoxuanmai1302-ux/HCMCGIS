@@ -41,9 +41,7 @@ export function GeoTiffUploadPanel({
         const json = await res.json();
         setFolderFiles(json.files ?? []);
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -314,9 +312,7 @@ export function GeoTiffUploadPanel({
         const json = await res.json();
         setFolderFiles(json.files ?? []);
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   return (

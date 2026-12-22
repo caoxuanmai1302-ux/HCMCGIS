@@ -1,11 +1,12 @@
 import L from 'leaflet';
 import { useEffect, useRef } from 'react';
+import { useLanguage } from '../i18n/LanguageContext';
+import { classifyIndexValueLang } from '../i18n/indexLabels';
 import {
   renderRasterToDataUrl,
   sampleRasterAtLatLng,
 } from '../services/geotiffProcessor';
 import {
-  classifyIndexValue,
   getRgbForIndex,
   INDEX_METADATA,
 } from '../shared/indices';
@@ -380,6 +381,9 @@ export function HcmcLeafletMap({
   onViewChange,
   onSelectDistrict,
 }) {
+  const { isEn } = useLanguage();
+  const isEnRef = useRef(isEn);
+  isEnRef.current = isEn;
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const tileLayerRef = useRef(null);
@@ -769,8 +773,9 @@ export function HcmcLeafletMap({
           const formattedVal = Number.isFinite(effectiveVal)
             ? effectiveVal.toFixed(meta.decimals)
             : '—';
+          const langEn = isEnRef.current;
           const classification = Number.isFinite(effectiveVal)
-            ? classifyIndexValue(activeIndex, effectiveVal)
+            ? classifyIndexValueLang(activeIndex, effectiveVal, langEn)
             : '—';
 
           if (onSelectDistrict) {
@@ -779,13 +784,25 @@ export function HcmcLeafletMap({
 
           const valueSourceLabel =
             pixelVal !== null
-              ? `Giá trị tại điểm (${meta.code})`
+              ? langEn
+                ? `Point value (${meta.code})`
+                : `Giá trị tại điểm (${meta.code})`
+              : langEn
+              ? `Area index (${meta.code})`
               : `Chỉ số khu vực (${meta.code})`;
+
+          const unitTypeRaw = String(baseProps.districtType || '').trim();
+          const unitTypeLabel =
+            !unitTypeRaw || unitTypeRaw === 'Đơn vị hành chính'
+              ? langEn
+                ? 'Administrative unit'
+                : 'Đơn vị hành chính'
+              : unitTypeRaw;
 
           const popupHtml = `
             <div class="gee-popup-card">
               <div class="gee-popup-muted" style="font-size:11px;margin-bottom:2px;">${escapeHtml(
-                String(baseProps.districtType || 'Đơn vị hành chính')
+                unitTypeLabel
               )}</div>
               <div style="font-size:14px;font-weight:700;margin-bottom:8px;">${escapeHtml(title)}</div>
               <div class="gee-popup-divider" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;padding-top:8px;">
@@ -794,16 +811,16 @@ export function HcmcLeafletMap({
                   <div style="font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;">${formattedVal}${meta.unit ? ' ' + escapeHtml(meta.unit) : ''}</div>
                 </div>
                 <div>
-                  <div class="gee-popup-muted" style="font-size:11px;">Thời gian</div>
+                  <div class="gee-popup-muted" style="font-size:11px;">${langEn ? 'Period' : 'Thời gian'}</div>
                   <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;">${escapeHtml(raster ? String(raster.year) : baseProps.period || '—')}</div>
                 </div>
               </div>
               <div class="gee-popup-divider-subtle" style="margin-top:8px;padding-top:6px;font-size:12px;">
-                <span class="gee-popup-muted">Phân loại:</span>
+                <span class="gee-popup-muted">${langEn ? 'Class:' : 'Phân loại:'}</span>
                 <strong class="gee-popup-class"> ${escapeHtml(classification)}</strong>
               </div>
               <div class="gee-popup-muted" style="margin-top:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;">
-                Tọa độ: ${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E
+                ${langEn ? 'Coords:' : 'Tọa độ:'} ${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E
               </div>
             </div>
           `;

@@ -28,7 +28,6 @@
   }
 }
 
-/* Leaflet map container integration */
 .leaflet-container {
   font-family: var(--font-sans);
   background: #f8fafc;
@@ -162,7 +161,6 @@ html.dark .gee-tooltip-inner {
   image-rendering: crisp-edges;
 }
 
-/* Bright & Fresh Light Mode + Classic Midnight Slate Dark Mode */
 @layer utilities {
   html:not(.dark) .bg-slate-50 {
     background-color: #f8fafc;

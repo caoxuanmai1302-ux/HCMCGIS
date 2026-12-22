@@ -11,11 +11,12 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HcmcLeafletMap } from '../components/HcmcLeafletMap';
 import { hydrateBoundaryGeoJson } from '../shared/hydrateGeoJson';
+import { lazyWithRetry } from '../utils/lazyWithRetry';
 
-const MapYearChartModal = lazy(() =>
+const MapYearChartModal = lazyWithRetry(() =>
   import('../components/MapYearChartModal').then((m) => ({ default: m.MapYearChartModal }))
 );
 import {
@@ -29,7 +30,9 @@ import {
   uploadRawGeoTiffToFolder,
 } from '../services/geotiffFolderSync';
 import { saveRasterLayersToDb } from '../services/rasterStore';
-import { classifyIndexValue, INDEX_METADATA } from '../shared/indices';
+import { useLanguage } from '../i18n/LanguageContext';
+import { classifyIndexValueLang } from '../i18n/indexLabels';
+import { INDEX_METADATA } from '../shared/indices';
 
 const ALL_INDICES = ['lst', 'ndvi', 'tvdi', 'vci', 'tci', 'vhi'];
 const STUDY_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
@@ -132,9 +135,12 @@ function resolveRasterForYear(rasters, layerMeta, year, index) {
       minVal: serverGrid.minVal,
       maxVal: serverGrid.maxVal,
       meanVal: serverGrid.meanVal,
-      data: Float32Array.from(
-        serverGrid.data.map((v) => (v === null ? NaN : Number(v)))
-      ),
+      data:
+        serverGrid.data instanceof Float32Array
+          ? serverGrid.data
+          : Float32Array.from(
+              serverGrid.data.map((v) => (v === null ? NaN : Number(v)))
+            ),
       uploadedAt: layerMeta.cachedAt,
     };
   }
@@ -158,6 +164,7 @@ export function WebGisMapPage({
   cacheEntries,
   onCacheUpdated,
   customBoundary,
+  dataset = null,
   layersLoaded = true,
   onRastersUpdated,
   readOnlyViewer = false,
@@ -165,6 +172,7 @@ export function WebGisMapPage({
   showYearChart = false,
   onCloseYearChart,
 }) {
+  const { isEn } = useLanguage();
   const [basemap, setBasemap] = useState('light');
   const [showBoundary, setShowBoundary] = useState(Boolean(customBoundary));
   const [showChoropleth, setShowChoropleth] = useState(true);
@@ -233,10 +241,8 @@ export function WebGisMapPage({
       ]);
       setRawCompareLayerA(jsonA);
       setRawCompareLayerB(jsonB);
-      await onCacheUpdated();
-    } catch {
-      // Ignore network errors
-    } finally {
+      if (onCacheUpdated) await onCacheUpdated();
+    } catch {} finally {
       setLoadingCompare(false);
     }
   }, [viewMode, compareYearA, compareYearB, activeIndex, onCacheUpdated]);
@@ -498,7 +504,11 @@ export function WebGisMapPage({
       }
     } catch (err) {
       setDropError(
-        err instanceof Error ? err.message : 'Không thể đọc file vừa thả vào bản đồ.'
+        err instanceof Error
+          ? err.message
+          : isEn
+          ? 'Could not read the dropped file.'
+          : 'Không thể đọc file vừa thả vào bản đồ.'
       );
     } finally {
       setDropBusy(false);
@@ -520,7 +530,7 @@ export function WebGisMapPage({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Theo năm
+                {isEn ? 'By Year' : 'Theo năm'}
               </button>
               <button
                 type="button"
@@ -532,7 +542,7 @@ export function WebGisMapPage({
                 }`}
               >
                 <Columns2 className="w-3.5 h-3.5" />
-                So sánh 2 năm
+                {isEn ? 'Compare 2 Years' : 'So sánh 2 năm'}
               </button>
               <button
                 type="button"
@@ -543,7 +553,7 @@ export function WebGisMapPage({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Dự báo
+                {isEn ? 'Forecast' : 'Dự báo'}
               </button>
             </div>
 
@@ -593,7 +603,7 @@ export function WebGisMapPage({
           <div className="flex flex-wrap items-center gap-2">
             {(viewMode === 'historical' || viewMode === 'current') && (
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-500">Năm:</span>
+                <span className="text-xs text-slate-500">{isEn ? 'Year:' : 'Năm:'}</span>
                 <div className="flex flex-wrap items-center gap-1">
                   {STUDY_YEARS.map((y) => {
                     const isSelected = selectedYear === y;
@@ -622,14 +632,14 @@ export function WebGisMapPage({
             {viewMode === 'compare' && (
               <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Chọn Năm A"
+                  aria-label={isEn ? 'Select Year A' : 'Chọn Năm A'}
                   value={compareYearA}
                   onChange={(e) => setCompareYearA(Number(e.target.value))}
                   className="font-mono text-xs border border-slate-300 rounded px-2 py-1 bg-white font-semibold"
                 >
                   {STUDY_YEARS.map((y) => (
                     <option key={y} value={y}>
-                      Năm A: {y}
+                      {isEn ? `Year A: ${y}` : `Năm A: ${y}`}
                     </option>
                   ))}
                 </select>
@@ -641,19 +651,19 @@ export function WebGisMapPage({
                     setCompareYearB(tmp);
                   }}
                   className="p-1.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded cursor-pointer"
-                  title="Hoán đổi 2 năm"
+                  title={isEn ? 'Swap years' : 'Hoán đổi 2 năm'}
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
                 </button>
                 <select
-                  aria-label="Chọn Năm B"
+                  aria-label={isEn ? 'Select Year B' : 'Chọn Năm B'}
                   value={compareYearB}
                   onChange={(e) => setCompareYearB(Number(e.target.value))}
                   className="font-mono text-xs border border-slate-300 rounded px-2 py-1 bg-white font-semibold text-sky-800"
                 >
                   {STUDY_YEARS.map((y) => (
                     <option key={y} value={y}>
-                      Năm B: {y}
+                      {isEn ? `Year B: ${y}` : `Năm B: ${y}`}
                     </option>
                   ))}
                 </select>
@@ -669,7 +679,7 @@ export function WebGisMapPage({
                     }`}
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
-                    Thanh trượt
+                    {isEn ? 'Swipe' : 'Thanh trượt'}
                   </button>
                   <button
                     type="button"
@@ -681,7 +691,7 @@ export function WebGisMapPage({
                     }`}
                   >
                     <Columns2 className="w-3.5 h-3.5" />
-                    Song song
+                    {isEn ? 'Side-by-side' : 'Song song'}
                   </button>
                 </div>
 
@@ -693,7 +703,7 @@ export function WebGisMapPage({
                       onChange={(e) => setSyncPanZoom(e.target.checked)}
                       className="accent-sky-700"
                     />
-                    <span>Đồng bộ</span>
+                    <span>{isEn ? 'Sync' : 'Đồng bộ'}</span>
                   </label>
                 )}
               </div>
@@ -709,7 +719,7 @@ export function WebGisMapPage({
               }`}
             >
               <Table2 className="w-3.5 h-3.5" />
-              Bảng số liệu
+              {isEn ? 'Data Table' : 'Bảng số liệu'}
               {showDataTable ? (
                 <ChevronUp className="w-3 h-3" />
               ) : (
@@ -744,7 +754,9 @@ export function WebGisMapPage({
         {isDraggingFile && (
           <div className="absolute inset-0 z-[500] bg-sky-900/35 backdrop-blur-[1px] border-2 border-dashed border-sky-400 flex items-center justify-center pointer-events-none">
             <div className="bg-white px-5 py-3 rounded-lg shadow-lg text-sm font-semibold text-sky-900">
-              Thả ảnh GeoTIFF (.tif) vào đây để hiển thị ngay
+              {isEn
+                ? 'Drop GeoTIFF (.tif) image here to display'
+                : 'Thả ảnh GeoTIFF (.tif) vào đây để hiển thị ngay'}
             </div>
           </div>
         )}
@@ -752,13 +764,13 @@ export function WebGisMapPage({
           compareLayout === 'swipe' ? (
             <div ref={swipeContainerRef} className="relative w-full overflow-hidden">
               <div className="absolute top-3 left-14 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200 shadow-sm rounded px-2.5 py-1 text-xs font-medium text-slate-900 pointer-events-none">
-                Trái · Năm A:{' '}
+                {isEn ? 'Left · Year A:' : 'Trái · Năm A:'}{' '}
                 <span className="font-mono font-semibold">{compareYearA}</span> · {meta.code}
               </div>
               <div className="absolute top-14 right-3 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200 shadow-sm rounded px-2.5 py-1 text-xs font-medium text-sky-800 pointer-events-none">
-                Phải · Năm B:{' '}
+                {isEn ? 'Right · Year B:' : 'Phải · Năm B:'}{' '}
                 <span className="font-mono font-semibold">{compareYearB}</span> · {meta.code}
-                {loadingCompare ? ' (Đang nạp...)' : ''}
+                {loadingCompare ? (isEn ? ' (Loading...)' : ' (Đang nạp...)') : ''}
               </div>
 
               <HcmcLeafletMap
@@ -788,7 +800,7 @@ export function WebGisMapPage({
 
               <div
                 role="slider"
-                aria-label="Thanh trượt so sánh hai năm"
+                aria-label={isEn ? 'Year comparison slider' : 'Thanh trượt so sánh hai năm'}
                 aria-valuemin={2}
                 aria-valuemax={98}
                 aria-valuenow={Math.round(swipePercent)}
@@ -804,7 +816,11 @@ export function WebGisMapPage({
                 <div className="h-full w-0.5 bg-white shadow-[0_0_6px_rgba(15,23,42,0.55)]" />
                 <div
                   className="absolute top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white border border-slate-300 shadow-lg flex items-center justify-center text-slate-800 group-hover:bg-sky-700 group-hover:text-white group-hover:border-sky-700 transition-colors"
-                  title="Kéo trái hoặc phải để so sánh 2 năm"
+                  title={
+                    isEn
+                      ? 'Drag left or right to compare years'
+                      : 'Kéo trái hoặc phải để so sánh 2 năm'
+                  }
                 >
                   <ArrowLeftRight className="w-4 h-4" />
                 </div>
@@ -814,7 +830,8 @@ export function WebGisMapPage({
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-0.5 bg-slate-300">
               <div className="relative">
                 <div className="absolute top-3 left-14 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200 shadow-sm rounded px-2.5 py-1 text-xs font-medium text-slate-900 pointer-events-none">
-                  Năm A: <span className="font-mono font-semibold">{compareYearA}</span> · {meta.code}
+                  {isEn ? 'Year A:' : 'Năm A:'}{' '}
+                  <span className="font-mono font-semibold">{compareYearA}</span> · {meta.code}
                 </div>
                 <HcmcLeafletMap
                   mapId="compare-left"
@@ -840,8 +857,9 @@ export function WebGisMapPage({
 
               <div className="relative">
                 <div className="absolute top-3 left-14 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200 shadow-sm rounded px-2.5 py-1 text-xs font-medium text-sky-800 pointer-events-none">
-                  Năm B: <span className="font-mono font-semibold">{compareYearB}</span> · {meta.code}
-                  {loadingCompare ? ' (Đang nạp...)' : ''}
+                  {isEn ? 'Year B:' : 'Năm B:'}{' '}
+                  <span className="font-mono font-semibold">{compareYearB}</span> · {meta.code}
+                  {loadingCompare ? (isEn ? ' (Loading...)' : ' (Đang nạp...)') : ''}
                 </div>
                 <HcmcLeafletMap
                   mapId="compare-right"
@@ -869,7 +887,9 @@ export function WebGisMapPage({
         ) : forecastError && viewMode === 'forecast' ? (
           <div className="h-[calc(100vh-11.5rem)] min-h-[540px] flex flex-col items-center justify-center text-center px-6 bg-slate-50">
             <div className="text-sm font-semibold text-slate-900">
-              Chưa có kết quả dự báo không gian cho {meta.code}
+              {isEn
+                ? `No spatial forecast available for ${meta.code}`
+                : `Chưa có kết quả dự báo không gian cho ${meta.code}`}
             </div>
             <p className="mt-1.5 text-xs text-slate-600 max-w-md">{forecastError}</p>
             <button
@@ -877,7 +897,7 @@ export function WebGisMapPage({
               onClick={onGoToForecast}
               className="mt-4 px-4 py-2 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
             >
-              Đến trang huấn luyện LSTM / GRU
+              {isEn ? 'Go to LSTM / GRU Training' : 'Đến trang huấn luyện LSTM / GRU'}
             </button>
           </div>
         ) : (
@@ -911,7 +931,7 @@ export function WebGisMapPage({
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Bản đồ
+              {isEn ? 'Map' : 'Bản đồ'}
             </button>
             <button
               type="button"
@@ -922,7 +942,7 @@ export function WebGisMapPage({
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Vệ tinh
+              {isEn ? 'Satellite' : 'Vệ tinh'}
             </button>
             <button
               type="button"
@@ -933,7 +953,7 @@ export function WebGisMapPage({
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
             >
-              Địa hình
+              {isEn ? 'Terrain' : 'Địa hình'}
             </button>
             <button
               type="button"
@@ -943,14 +963,18 @@ export function WebGisMapPage({
                   ? 'bg-rose-700 text-white'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
-              title="Bật hoặc tắt đường viền ranh giới hành chính"
+              title={
+                isEn
+                  ? 'Toggle administrative boundary lines'
+                  : 'Bật hoặc tắt đường viền ranh giới hành chính'
+              }
             >
               <span
                 className={`w-2 h-2 rounded-full ${
                   showBoundary ? 'bg-white' : 'bg-rose-500'
                 }`}
               />
-              Ranh giới
+              {isEn ? 'Boundary' : 'Ranh giới'}
             </button>
             <button
               type="button"
@@ -969,7 +993,7 @@ export function WebGisMapPage({
           {showLayerMenu && (
             <div className="w-64 bg-white/95 backdrop-blur-sm border border-slate-300/80 shadow-lg rounded-md p-3 space-y-2.5 text-xs">
               <div className="flex items-center justify-between font-semibold text-slate-900 border-b border-slate-100 pb-1.5">
-                <span>Quản lý lớp hiển thị (GEE)</span>
+                <span>{isEn ? 'Layer Controls' : 'Quản lý lớp hiển thị'}</span>
                 <button
                   type="button"
                   onClick={() => setShowLayerMenu(false)}
@@ -980,7 +1004,7 @@ export function WebGisMapPage({
               </div>
 
               <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
-                <span>Lớp chỉ số {meta.code}</span>
+                <span>{isEn ? `${meta.code} index layer` : `Lớp chỉ số ${meta.code}`}</span>
                 <input
                   type="checkbox"
                   checked={showChoropleth}
@@ -991,7 +1015,7 @@ export function WebGisMapPage({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-slate-600">
-                  <span>Độ trong suốt (Opacity)</span>
+                  <span>{isEn ? 'Opacity' : 'Độ trong suốt (Opacity)'}</span>
                   <span className="font-mono">{Math.round(opacity * 100)}%</span>
                 </div>
                 <input
@@ -1006,7 +1030,9 @@ export function WebGisMapPage({
               </div>
 
               <div className="space-y-1.5 pt-1 border-t border-slate-100">
-                <div className="text-slate-600 font-medium">Dải hiển thị màu (Stretch)</div>
+                <div className="text-slate-600 font-medium">
+                  {isEn ? 'Color Stretch Range' : 'Dải hiển thị màu (Stretch)'}
+                </div>
                 <div className="grid grid-cols-2 gap-1 bg-slate-100 p-0.5 rounded">
                   <button
                     type="button"
@@ -1021,7 +1047,7 @@ export function WebGisMapPage({
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Tự động (GEE)
+                    {isEn ? 'Auto' : 'Tự động'}
                   </button>
                   <button
                     type="button"
@@ -1032,7 +1058,7 @@ export function WebGisMapPage({
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Thang cố định
+                    {isEn ? 'Fixed scale' : 'Thang cố định'}
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1062,7 +1088,9 @@ export function WebGisMapPage({
               </div>
 
               <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700 pt-1 border-t border-slate-100">
-                <span>Hiện ranh giới quận/huyện</span>
+                <span>
+                  {isEn ? 'Show administrative boundaries' : 'Hiện ranh giới quận/huyện'}
+                </span>
                 <input
                   type="checkbox"
                   checked={showBoundary}
@@ -1072,7 +1100,9 @@ export function WebGisMapPage({
               </label>
 
               <label className="flex items-center justify-between gap-2 cursor-pointer text-slate-700">
-                <span>Hiện nhãn tên quận/huyện</span>
+                <span>
+                  {isEn ? 'Show district/ward labels' : 'Hiện nhãn tên quận/huyện'}
+                </span>
                 <input
                   type="checkbox"
                   checked={showLabels}
@@ -1084,14 +1114,26 @@ export function WebGisMapPage({
               {!readOnlyViewer && (
                 <div className="pt-1.5 border-t border-slate-100 space-y-1.5">
                   <div className="text-[11px] font-medium text-slate-600 truncate">
-                    Ranh giới:{' '}
+                    {isEn ? 'Boundary:' : 'Ranh giới:'}{' '}
                     {customBoundary
-                      ? `TP. Hồ Chí Minh (${customBoundary.featureCount} vùng)`
+                      ? isEn
+                        ? `Ho Chi Minh City (${customBoundary.featureCount} units)`
+                        : `TP. Hồ Chí Minh (${customBoundary.featureCount} vùng)`
+                      : isEn
+                      ? 'Ho Chi Minh City'
                       : 'TP. Hồ Chí Minh'}
                   </div>
                   <label className="w-full inline-flex items-center justify-center gap-1 px-2 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded text-[11px] font-medium cursor-pointer">
                     <Upload className="w-3 h-3" />
-                    <span>{dropBusy ? 'Đang nạp...' : 'Nạp .TIF'}</span>
+                    <span>
+                      {dropBusy
+                        ? isEn
+                          ? 'Loading...'
+                          : 'Đang nạp...'
+                        : isEn
+                        ? 'Load .TIF'
+                        : 'Nạp .TIF'}
+                    </span>
                     <input
                       type="file"
                       multiple
@@ -1132,7 +1174,11 @@ export function WebGisMapPage({
             legendDrag.resetOffset();
           }}
           onWheel={(e) => e.stopPropagation()}
-          title="Kéo để di chuyển chú giải màu (nhấp đúp để về vị trí gốc)"
+          title={
+            isEn
+              ? 'Drag to move legend (double-click to reset)'
+              : 'Kéo để di chuyển chú giải màu (nhấp đúp để về vị trí gốc)'
+          }
           style={{
             transform: `translate3d(${legendDrag.offset.x}px, ${legendDrag.offset.y}px, 0)`,
           }}
@@ -1146,6 +1192,8 @@ export function WebGisMapPage({
             <span className="font-mono text-[11px] text-slate-500">
               {viewMode === 'compare'
                 ? `${compareYearA} ↔ ${compareYearB}`
+                : isEn
+                ? `Year ${selectedYear}`
                 : `Năm ${selectedYear}`}
             </span>
           </div>
@@ -1173,9 +1221,15 @@ export function WebGisMapPage({
           </div>
           <div className="text-[10px] text-slate-500 truncate">
             {activeRaster
-              ? `Lưới ${meta.code} năm ${selectedYear} (${activeRaster.width}×${activeRaster.height})`
+              ? isEn
+                ? `Grid ${meta.code} ${selectedYear} (${activeRaster.width}×${activeRaster.height})`
+                : `Lưới ${meta.code} năm ${selectedYear} (${activeRaster.width}×${activeRaster.height})`
               : layersLoaded
-              ? `Chưa có dữ liệu ${meta.code} ${selectedYear}`
+              ? isEn
+                ? `No data for ${meta.code} ${selectedYear}`
+                : `Chưa có dữ liệu ${meta.code} ${selectedYear}`
+              : isEn
+              ? `Loading ${meta.code} ${selectedYear}...`
               : `Đang nạp dữ liệu ${meta.code} ${selectedYear}...`}
           </div>
         </div>
@@ -1196,7 +1250,11 @@ export function WebGisMapPage({
                 e.stopPropagation();
                 inspectorDrag.resetOffset();
               }}
-              title="Kéo thanh tiêu đề để di chuyển (nhấp đúp để về vị trí gốc)"
+              title={
+                isEn
+                  ? 'Drag header to move (double-click to reset)'
+                  : 'Kéo thanh tiêu đề để di chuyển (nhấp đúp để về vị trí gốc)'
+              }
               className="flex items-start justify-between gap-2 cursor-grab active:cursor-grabbing select-none touch-none pb-1 -mx-1 px-1 rounded hover:bg-slate-100/70 transition-colors"
             >
               <div className="flex items-center gap-1.5 min-w-0">
@@ -1215,7 +1273,7 @@ export function WebGisMapPage({
                 type="button"
                 onClick={() => setInspected(null)}
                 className="text-slate-400 hover:text-slate-700 cursor-pointer shrink-0"
-                aria-label="Đóng Inspector"
+                aria-label={isEn ? 'Close Inspector' : 'Đóng Inspector'}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1226,19 +1284,25 @@ export function WebGisMapPage({
             Number.isFinite(inspected.compareValB) ? (
               <div className="p-2 rounded bg-slate-50 border border-slate-200 space-y-1 font-mono tabular-nums">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Năm {compareYearA}:</span>
+                  <span className="text-slate-500">
+                    {isEn ? `Year ${compareYearA}:` : `Năm ${compareYearA}:`}
+                  </span>
                   <strong>
                     {inspected.compareValA.toFixed(meta.decimals)} {meta.unit}
                   </strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Năm {compareYearB}:</span>
+                  <span className="text-slate-500">
+                    {isEn ? `Year ${compareYearB}:` : `Năm ${compareYearB}:`}
+                  </span>
                   <strong className="text-sky-700">
                     {inspected.compareValB.toFixed(meta.decimals)} {meta.unit}
                   </strong>
                 </div>
                 <div className="flex justify-between pt-1 border-t border-slate-200">
-                  <span className="text-slate-600">Chênh lệch (Δ):</span>
+                  <span className="text-slate-600">
+                    {isEn ? 'Difference (Δ):' : 'Chênh lệch (Δ):'}
+                  </span>
                   <strong
                     className={getDeltaColorClass(
                       inspected.compareValB - inspected.compareValA
@@ -1254,7 +1318,7 @@ export function WebGisMapPage({
               <div className="space-y-1.5 pt-1 border-t border-slate-100">
                 {Number.isFinite(inspected.rasterPixelValue) && (
                     <div className="p-1.5 rounded bg-sky-50 border border-sky-200 font-mono text-sky-900">
-                      Giá trị tại điểm ({meta.code}):{' '}
+                      {isEn ? `Point value (${meta.code}):` : `Giá trị tại điểm (${meta.code}):`}{' '}
                       <strong>
                         {inspected.rasterPixelValue.toFixed(meta.decimals)} {meta.unit}
                       </strong>
@@ -1287,15 +1351,18 @@ export function WebGisMapPage({
                   </div>
                 </div>
                 <div className="text-[11px] text-slate-600">
-                  Phân loại:{' '}
+                  {isEn ? 'Class:' : 'Phân loại:'}{' '}
                   <strong className="text-sky-700">
                     {Number.isFinite(
                       inspected.rasterPixelValue ?? inspected.props?.[activeIndex]
                     )
-                      ? classifyIndexValue(
+                      ? classifyIndexValueLang(
                           activeIndex,
-                          inspected.rasterPixelValue ?? inspected.props[activeIndex]
+                          inspected.rasterPixelValue ?? inspected.props[activeIndex],
+                          isEn
                         )
+                      : isEn
+                      ? 'No data'
                       : 'Chưa có dữ liệu'}
                   </strong>
                 </div>
@@ -1306,7 +1373,7 @@ export function WebGisMapPage({
               Object.keys(inspected.rawProperties).length > 0 && (
                 <div className="pt-1.5 border-t border-slate-200 space-y-1">
                   <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Thuộc tính đơn vị hành chính
+                    {isEn ? 'Administrative Attributes' : 'Thuộc tính đơn vị hành chính'}
                   </div>
                   <div className="max-h-44 overflow-auto rounded border border-slate-200 bg-slate-50/70 p-1.5">
                     <table className="min-w-max w-full text-[11px] border-collapse">
@@ -1337,7 +1404,9 @@ export function WebGisMapPage({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-[1440px] mx-auto">
             <div className="bg-white border border-slate-200 rounded-lg p-3">
               <div className="text-xs text-slate-500">
-                Trung bình {meta.code} ({compareYearA})
+                {isEn
+                  ? `${meta.code} Mean (${compareYearA})`
+                  : `Trung bình ${meta.code} (${compareYearA})`}
               </div>
               <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-slate-900">
                 {compareSummary.meanA.toFixed(meta.decimals)} {meta.unit}
@@ -1345,7 +1414,9 @@ export function WebGisMapPage({
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3">
               <div className="text-xs text-slate-500">
-                Trung bình {meta.code} ({compareYearB})
+                {isEn
+                  ? `${meta.code} Mean (${compareYearB})`
+                  : `Trung bình ${meta.code} (${compareYearB})`}
               </div>
               <div className="mt-1 text-lg font-semibold font-mono tabular-nums text-sky-700">
                 {compareSummary.meanB.toFixed(meta.decimals)} {meta.unit}
@@ -1353,7 +1424,9 @@ export function WebGisMapPage({
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3">
               <div className="text-xs text-slate-500">
-                Biến động (Δ = {compareYearB} − {compareYearA})
+                {isEn
+                  ? `Change (Δ = ${compareYearB} − ${compareYearA})`
+                  : `Biến động (Δ = ${compareYearB} − ${compareYearA})`}
               </div>
               <div
                 className={`mt-1 text-lg font-semibold font-mono tabular-nums ${getDeltaColorClass(
@@ -1365,9 +1438,11 @@ export function WebGisMapPage({
               </div>
             </div>
             <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs text-slate-800 space-y-0.5">
-              <div className="text-slate-500">Biến động cực đại</div>
+              <div className="text-slate-500">
+                {isEn ? 'Extreme Changes' : 'Biến động cực đại'}
+              </div>
               <div>
-                Tăng:{' '}
+                {isEn ? 'Increase:' : 'Tăng:'}{' '}
                 <strong className="font-mono">
                   {compareSummary.strongestIncrease.districtName} (
                   {compareSummary.strongestIncrease.delta >= 0 ? '+' : ''}
@@ -1375,7 +1450,7 @@ export function WebGisMapPage({
                 </strong>
               </div>
               <div>
-                Giảm:{' '}
+                {isEn ? 'Decrease:' : 'Giảm:'}{' '}
                 <strong className="font-mono">
                   {compareSummary.strongestDecrease.districtName} (
                   {compareSummary.strongestDecrease.delta.toFixed(meta.decimals)})
@@ -1393,27 +1468,39 @@ export function WebGisMapPage({
               <>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Bảng biến động {meta.code} giữa năm {compareYearA} và {compareYearB} theo {compareRows.length} đơn vị hành chính
+                    {isEn
+                      ? `${meta.code} Change (${compareYearA}–${compareYearB}) across ${compareRows.length} administrative units`
+                      : `Bảng biến động ${meta.code} giữa năm ${compareYearA} và ${compareYearB} theo ${compareRows.length} đơn vị hành chính`}
                   </h3>
                   <span className="text-xs text-slate-500 font-mono">
-                    Sắp xếp theo |Δ|
+                    {isEn ? 'Sorted by |Δ|' : 'Sắp xếp theo |Δ|'}
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500">
-                        <th className="py-2 px-3 font-medium">Đơn vị hành chính</th>
-                        <th className="py-2 px-3 font-medium">Nhóm</th>
+                        <th className="py-2 px-3 font-medium">
+                          {isEn ? 'Administrative Unit' : 'Đơn vị hành chính'}
+                        </th>
+                        <th className="py-2 px-3 font-medium">
+                          {isEn ? 'Type' : 'Nhóm'}
+                        </th>
                         <th className="py-2 px-3 font-medium text-right">
                           {meta.code} ({compareYearA})
                         </th>
                         <th className="py-2 px-3 font-medium text-right">
                           {meta.code} ({compareYearB})
                         </th>
-                        <th className="py-2 px-3 font-medium text-right">Chênh lệch (Δ)</th>
-                        <th className="py-2 px-3 font-medium text-right">% Thay đổi</th>
-                        <th className="py-2 px-3 font-medium">Nhận xét xu hướng</th>
+                        <th className="py-2 px-3 font-medium text-right">
+                          {isEn ? 'Diff (Δ)' : 'Chênh lệch (Δ)'}
+                        </th>
+                        <th className="py-2 px-3 font-medium text-right">
+                          {isEn ? '% Change' : '% Thay đổi'}
+                        </th>
+                        <th className="py-2 px-3 font-medium">
+                          {isEn ? 'Trend' : 'Nhận xét xu hướng'}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
@@ -1445,15 +1532,27 @@ export function WebGisMapPage({
                           </td>
                           <td className="py-2 px-3 font-sans text-slate-700">
                             {!Number.isFinite(r.delta)
-                              ? 'Chưa có dữ liệu'
+                              ? isEn
+                                ? 'No data'
+                                : 'Chưa có dữ liệu'
                               : Math.abs(r.delta) < (meta.decimals >= 3 ? 0.002 : 0.01)
-                              ? 'Ổn định'
+                              ? isEn
+                                ? 'Stable'
+                                : 'Ổn định'
                               : r.delta > 0
                               ? isHigherBetter
-                                ? 'Tăng / Cải thiện'
+                                ? isEn
+                                  ? 'Increase / Improved'
+                                  : 'Tăng / Cải thiện'
+                                : isEn
+                                ? 'Increase'
                                 : 'Tăng'
                               : isHigherBetter
-                              ? 'Suy giảm'
+                              ? isEn
+                                ? 'Decline'
+                                : 'Suy giảm'
+                              : isEn
+                              ? 'Decrease'
                               : 'Giảm'}
                           </td>
                         </tr>
@@ -1466,25 +1565,35 @@ export function WebGisMapPage({
               <>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-semibold text-slate-900">
-                    Bảng thống kê {meta.code} theo {sortedDistricts.length} đơn vị hành chính (Năm {selectedYear})
+                    {isEn
+                      ? `${meta.code} Statistics across ${sortedDistricts.length} administrative units (${selectedYear})`
+                      : `Bảng thống kê ${meta.code} theo ${sortedDistricts.length} đơn vị hành chính (Năm ${selectedYear})`}
                   </h3>
                   <span className="text-xs text-slate-500 font-mono">
-                    Sắp xếp giảm dần theo {meta.code}
+                    {isEn
+                      ? `Sorted descending by ${meta.code}`
+                      : `Sắp xếp giảm dần theo ${meta.code}`}
                   </span>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500">
-                        <th className="py-2 px-3 font-medium">Đơn vị hành chính</th>
-                        <th className="py-2 px-3 font-medium">Nhóm</th>
+                        <th className="py-2 px-3 font-medium">
+                          {isEn ? 'Administrative Unit' : 'Đơn vị hành chính'}
+                        </th>
+                        <th className="py-2 px-3 font-medium">
+                          {isEn ? 'Type' : 'Nhóm'}
+                        </th>
                         <th className="py-2 px-3 font-medium text-right">LST (°C)</th>
                         <th className="py-2 px-3 font-medium text-right">NDVI</th>
                         <th className="py-2 px-3 font-medium text-right">TVDI</th>
                         <th className="py-2 px-3 font-medium text-right">VCI (%)</th>
                         <th className="py-2 px-3 font-medium text-right">TCI (%)</th>
                         <th className="py-2 px-3 font-medium text-right">VHI (%)</th>
-                        <th className="py-2 px-3 font-medium">Phân loại ({meta.code})</th>
+                        <th className="py-2 px-3 font-medium">
+                          {isEn ? `Class (${meta.code})` : `Phân loại (${meta.code})`}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
@@ -1514,7 +1623,9 @@ export function WebGisMapPage({
                           </td>
                           <td className="py-2 px-3 font-sans text-slate-700">
                             {Number.isFinite(d[activeIndex])
-                              ? classifyIndexValue(activeIndex, d[activeIndex])
+                              ? classifyIndexValueLang(activeIndex, d[activeIndex], isEn)
+                              : isEn
+                              ? 'No data'
                               : 'Chưa có dữ liệu'}
                           </td>
                         </tr>

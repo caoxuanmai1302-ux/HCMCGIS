@@ -50,9 +50,7 @@ export function DataManagementPage({
         const pJson = await predRes.json();
         setSavedPredFiles(pJson.files ?? []);
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -256,9 +254,7 @@ export function DataManagementPage({
         const json = await res.json();
         setSavedCsvFiles(json.files ?? []);
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   return (

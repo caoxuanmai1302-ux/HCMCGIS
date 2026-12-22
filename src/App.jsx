@@ -2,6 +2,7 @@ import {
   BarChart3,
   BookOpen,
   Database,
+  Languages,
   LayoutDashboard,
   Map as MapIcon,
   Menu,
@@ -12,8 +13,10 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLanguage } from './i18n/LanguageContext';
 import { WebGisMapPage } from './pages/WebGisMapPage';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import {
   loadAllRasterLayersFromDb,
   loadBoundaryFromDb,
@@ -21,32 +24,73 @@ import {
 } from './services/rasterStore';
 import { hydrateBoundaryGeoJson } from './shared/hydrateGeoJson';
 
-const AnalyticsPage = lazy(() =>
+const AnalyticsPage = lazyWithRetry(() =>
   import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage }))
 );
-const DataManagementPage = lazy(() =>
+const DataManagementPage = lazyWithRetry(() =>
   import('./pages/DataManagementPage').then((m) => ({ default: m.DataManagementPage }))
 );
-const ForecastPage = lazy(() =>
+const ForecastPage = lazyWithRetry(() =>
   import('./pages/ForecastPage').then((m) => ({ default: m.ForecastPage }))
 );
-const MethodologyPage = lazy(() =>
+const MethodologyPage = lazyWithRetry(() =>
   import('./pages/MethodologyPage').then((m) => ({ default: m.MethodologyPage }))
 );
-const OverviewPage = lazy(() =>
+const OverviewPage = lazyWithRetry(() =>
   import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage }))
 );
 
+class PageErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      const isEn = Boolean(this.props.isEn);
+      return (
+        <div className="py-16 px-4 text-center space-y-3">
+          <div className="text-sm font-semibold text-slate-900">
+            {isEn
+              ? 'This page was updated. Please reload to continue.'
+              : 'Trang vừa được cập nhật. Vui lòng tải lại để tiếp tục.'}
+          </div>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg cursor-pointer"
+          >
+            {isEn ? 'Reload page' : 'Tải lại trang'}
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const NAV_ITEMS = [
-  { id: 'map', label: 'Bản đồ giám sát', icon: MapIcon },
-  { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-  { id: 'analytics', label: 'Phân tích dữ liệu', icon: BarChart3 },
-  { id: 'forecast', label: 'Dự báo', icon: TrendingUp },
-  { id: 'data', label: 'Quản lý dữ liệu', icon: Database },
-  { id: 'methodology', label: 'Giới thiệu hệ thống', icon: BookOpen },
+  { id: 'map', labelVi: 'Bản đồ giám sát', labelEn: 'Monitoring Map', icon: MapIcon },
+  { id: 'overview', labelVi: 'Tổng quan', labelEn: 'Overview', icon: LayoutDashboard },
+  { id: 'analytics', labelVi: 'Phân tích dữ liệu', labelEn: 'Data Analytics', icon: BarChart3 },
+  { id: 'forecast', labelVi: 'Dự báo', labelEn: 'Forecasting', icon: TrendingUp },
+  { id: 'data', labelVi: 'Quản lý dữ liệu', labelEn: 'Data Management', icon: Database },
+  { id: 'methodology', labelVi: 'Giới thiệu hệ thống', labelEn: 'System Guide', icon: BookOpen },
 ];
 
 export default function App() {
+  const { lang, isEn, setLang } = useLanguage();
   const [activeTab, setActiveTab] = useState('map');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -98,9 +142,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
     try {
       localStorage.setItem('hcmc_gis_theme', theme);
-    } catch {
-      // ignore storage errors
-    }
+    } catch {}
     if (activeTab !== 'map' || showMapChartModal) {
       import('chart.js')
         .then(({ Chart }) => {
@@ -116,9 +158,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem('hcmc_gis_sidebar_open', String(sidebarOpen));
-    } catch {
-      // ignore storage errors
-    }
+    } catch {}
   }, [sidebarOpen]);
 
   const loadCacheStatus = useCallback(async () => {
@@ -126,9 +166,7 @@ export default function App() {
       const res = await fetch('/api/cache/status');
       const data = await res.json();
       setCacheEntries(data.entries ?? []);
-    } catch {
-      // Ignore network errors
-    }
+    } catch {}
   }, []);
 
   const loadCoreData = useCallback(async () => {
@@ -140,7 +178,6 @@ export default function App() {
         fetch('/api/forecasts'),
         fetch('/api/app-config'),
       ]);
-
       const [ovJson, obsJson, dsJson, fcJson, cfgJson] = await Promise.all([
         ovRes.json(),
         obsRes.json(),
@@ -148,7 +185,6 @@ export default function App() {
         fcRes.json(),
         cfgRes.ok ? cfgRes.json() : Promise.resolve({ hideDataManagement: false }),
       ]);
-
       setOverview(ovJson);
       setAllRecords(obsJson.records ?? []);
       setDistricts(obsJson.districts ?? []);
@@ -208,9 +244,7 @@ export default function App() {
               }
             }
           }
-        } catch {
-          // ignore
-        }
+        } catch {}
       })
       .catch(() => {})
       .finally(() => setLayersLoaded(true));
@@ -288,7 +322,12 @@ export default function App() {
         const r = await fetch(`/api/spatial?${params}`);
         if (!r.ok) {
           const errJson = await r.json().catch(() => ({}));
-          setMapForecastError(errJson.message || 'Chưa có dữ liệu dự báo cho chỉ số này.');
+          setMapForecastError(
+            errJson.message ||
+              (isEn
+                ? 'No forecast data available for this index yet.'
+                : 'Chưa có dữ liệu dự báo cho chỉ số này.')
+          );
           setRawMapGeoJson(null);
           return;
         }
@@ -317,7 +356,16 @@ export default function App() {
     } catch {
       lastLayerFetchKeyRef.current = '';
     }
-  }, [mapMode, mapIndex, selectedYear, mapForecastModel, selectedForecastId, spatialRevision, loadCacheStatus]);
+  }, [
+    mapMode,
+    mapIndex,
+    selectedYear,
+    mapForecastModel,
+    selectedForecastId,
+    spatialRevision,
+    loadCacheStatus,
+    isEn,
+  ]);
 
   useEffect(() => {
     fetchActiveMapLayer();
@@ -369,8 +417,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            aria-label="Thu gọn thanh bên"
-            title="Thu gọn thanh bên"
+            aria-label={isEn ? 'Collapse sidebar' : 'Thu gọn thanh bên'}
+            title={isEn ? 'Collapse sidebar' : 'Thu gọn thanh bên'}
             className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
           >
             <PanelLeftClose className="w-4 h-4" />
@@ -381,6 +429,7 @@ export default function App() {
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
+            const itemLabel = isEn ? item.labelEn : item.labelVi;
             return (
               <button
                 key={item.id}
@@ -393,17 +442,56 @@ export default function App() {
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-sky-600' : 'text-slate-400'}`} />
-                <span>{item.label}</span>
+                <span>{itemLabel}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-          <div className="font-medium text-slate-700">Phạm vi nghiên cứu</div>
-          <div>TP. Hồ Chí Minh · 2017–2026</div>
-          <div className="font-mono text-[11px] text-slate-400">
-            LST · NDVI · TVDI · VCI · TCI · VHI
+        <div className="px-4 py-3 border-t border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+              <Languages className="w-3.5 h-3.5 text-slate-400" />
+              {isEn ? 'Language' : 'Ngôn ngữ'}
+            </span>
+            <div
+              className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-md"
+              role="group"
+              aria-label={isEn ? 'Switch language' : 'Chuyển ngôn ngữ'}
+            >
+              <button
+                type="button"
+                onClick={() => setLang('vi')}
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
+                  lang === 'vi'
+                    ? 'bg-white text-sky-700 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                VI
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded transition-colors cursor-pointer ${
+                  lang === 'en'
+                    ? 'bg-white text-sky-700 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+          </div>
+
+          <div className="text-xs text-slate-500 space-y-1 pt-2 border-t border-slate-100">
+            <div className="font-medium text-slate-700">
+              {isEn ? 'Study Area' : 'Phạm vi nghiên cứu'}
+            </div>
+            <div>{isEn ? 'Ho Chi Minh City · 2017–2026' : 'TP. Hồ Chí Minh · 2017–2026'}</div>
+            <div className="font-mono text-[11px] text-slate-400">
+              LST · NDVI · TVDI · VCI · TCI · VHI
+            </div>
           </div>
         </div>
       </aside>
@@ -419,17 +507,18 @@ export default function App() {
               <span className="text-base font-bold text-slate-900">HCMC GIS</span>
               <button
                 type="button"
-                aria-label="Đóng menu"
+                aria-label={isEn ? 'Close menu' : 'Đóng menu'}
                 onClick={() => setMobileMenuOpen(false)}
                 className="p-1.5 text-slate-500 hover:text-slate-900"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <nav className="mt-4 space-y-1">
+            <nav className="mt-4 flex-1 space-y-1">
               {visibleNavItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
+                const itemLabel = isEn ? item.labelEn : item.labelVi;
                 return (
                   <button
                     key={item.id}
@@ -443,11 +532,41 @@ export default function App() {
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.label}</span>
+                    <span>{itemLabel}</span>
                   </button>
                 );
               })}
             </nav>
+            <div className="pt-3 mt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                <Languages className="w-3.5 h-3.5 text-slate-400" />
+                {isEn ? 'Language' : 'Ngôn ngữ'}
+              </span>
+              <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-md">
+                <button
+                  type="button"
+                  onClick={() => setLang('vi')}
+                  className={`px-2 py-0.5 text-[11px] font-semibold rounded cursor-pointer ${
+                    lang === 'vi'
+                      ? 'bg-white text-sky-700 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  VI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`px-2 py-0.5 text-[11px] font-semibold rounded cursor-pointer ${
+                    lang === 'en'
+                      ? 'bg-white text-sky-700 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  EN
+                </button>
+              </div>
+            </div>
           </aside>
         </div>
       )}
@@ -461,7 +580,7 @@ export default function App() {
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              aria-label="Mở menu điều hướng"
+              aria-label={isEn ? 'Open navigation menu' : 'Mở menu điều hướng'}
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 cursor-pointer"
             >
@@ -469,8 +588,24 @@ export default function App() {
             </button>
             <button
               type="button"
-              aria-label={sidebarOpen ? 'Ẩn thanh bên' : 'Hiện thanh bên'}
-              title={sidebarOpen ? 'Ẩn thanh bên' : 'Hiện thanh bên'}
+              aria-label={
+                sidebarOpen
+                  ? isEn
+                    ? 'Hide sidebar'
+                    : 'Ẩn thanh bên'
+                  : isEn
+                  ? 'Show sidebar'
+                  : 'Hiện thanh bên'
+              }
+              title={
+                sidebarOpen
+                  ? isEn
+                    ? 'Hide sidebar'
+                    : 'Ẩn thanh bên'
+                  : isEn
+                  ? 'Show sidebar'
+                  : 'Hiện thanh bên'
+              }
               onClick={() => setSidebarOpen((v) => !v)}
               className="hidden lg:inline-flex items-center justify-center p-2 -ml-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
             >
@@ -481,7 +616,7 @@ export default function App() {
               )}
             </button>
             <div className="text-sm font-medium text-slate-900 truncate">
-              HCMC GIS / {activeNavMeta.label}
+              HCMC GIS / {isEn ? activeNavMeta.labelEn : activeNavMeta.labelVi}
             </div>
           </div>
 
@@ -489,6 +624,8 @@ export default function App() {
             <div className="hidden md:block text-xs text-slate-500 truncate">
               {datasetMeta
                 ? `${datasetMeta.startPeriod} – ${datasetMeta.endPeriod}`
+                : isEn
+                ? 'Ho Chi Minh City'
                 : 'TP. Hồ Chí Minh'}
             </div>
           )}
@@ -497,13 +634,13 @@ export default function App() {
             <div
               className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg"
               role="group"
-              aria-label="Chế độ giao diện sáng tối"
+              aria-label={isEn ? 'Theme mode' : 'Chế độ giao diện sáng tối'}
             >
               <button
                 type="button"
                 onClick={() => setTheme('light')}
-                aria-label="Chế độ sáng"
-                title="Chế độ sáng"
+                aria-label={isEn ? 'Light mode' : 'Chế độ sáng'}
+                title={isEn ? 'Light mode' : 'Chế độ sáng'}
                 className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                   theme === 'light'
                     ? 'bg-white text-amber-600 shadow-sm'
@@ -511,13 +648,13 @@ export default function App() {
                 }`}
               >
                 <Sun className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sáng</span>
+                <span className="hidden sm:inline">{isEn ? 'Light' : 'Sáng'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setTheme('dark')}
-                aria-label="Chế độ tối"
-                title="Chế độ tối"
+                aria-label={isEn ? 'Dark mode' : 'Chế độ tối'}
+                title={isEn ? 'Dark mode' : 'Chế độ tối'}
                 className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                   theme === 'dark'
                     ? 'bg-white text-sky-600 shadow-sm'
@@ -525,7 +662,7 @@ export default function App() {
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Tối</span>
+                <span className="hidden sm:inline">{isEn ? 'Dark' : 'Tối'}</span>
               </button>
             </div>
 
@@ -541,9 +678,15 @@ export default function App() {
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 {mapMode === 'compare'
-                  ? 'Biểu đồ so sánh 2 năm'
+                  ? isEn
+                    ? 'Compare Chart'
+                    : 'Biểu đồ so sánh 2 năm'
                   : mapMode === 'forecast'
-                  ? `Biểu đồ dự báo (${mapForecastModel})`
+                  ? isEn
+                    ? `Forecast Chart (${mapForecastModel})`
+                    : `Biểu đồ dự báo (${mapForecastModel})`
+                  : isEn
+                  ? `Show ${selectedYear} Chart`
                   : `Hiện biểu đồ năm ${selectedYear}`}
               </button>
             )}
@@ -597,13 +740,14 @@ export default function App() {
           )}
 
           {activeTab !== 'map' && (
-            <Suspense
-              fallback={
-                <div className="py-16 text-center text-sm text-slate-500">
-                  Đang nạp trang...
-                </div>
-              }
-            >
+            <PageErrorBoundary resetKey={activeTab} isEn={isEn}>
+              <Suspense
+                fallback={
+                  <div className="py-16 text-center text-sm text-slate-500">
+                    {isEn ? 'Loading page...' : 'Đang nạp trang...'}
+                  </div>
+                }
+              >
               {activeTab === 'overview' && (
                 <OverviewPage
                   overview={overview}
@@ -616,7 +760,12 @@ export default function App() {
                 />
               )}
 
-              {activeTab === 'analytics' && <AnalyticsPage districts={districts} theme={theme} />}
+              {activeTab === 'analytics' && (
+                <AnalyticsPage
+                  districts={districts}
+                  theme={theme}
+                />
+              )}
 
               {activeTab === 'forecast' && (
                 <ForecastPage
@@ -696,7 +845,8 @@ export default function App() {
               )}
 
               {activeTab === 'methodology' && <MethodologyPage />}
-            </Suspense>
+              </Suspense>
+            </PageErrorBoundary>
           )}
         </main>
       </div>
